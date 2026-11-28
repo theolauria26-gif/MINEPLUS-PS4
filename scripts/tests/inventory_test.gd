@@ -21,6 +21,14 @@ func _run() -> void:
 	_expect(MineplusInventory.block_type_for_item(7) == 6, "plank item maps to the seventh placeable block")
 	_expect(MineplusInventory.block_type_for_item(6) == -1, "raw wood cannot map to a placeable block")
 	_expect(MineplusInventory.block_type_for_item(-1) == -1, "negative item IDs cannot equip a block")
+	_expect(MineplusInventory.hotbar_slot_label(0, 64) == "1 GRAMA\n64", "desktop hotbar labels show the shortcut, full name and count")
+	_expect(MineplusInventory.hotbar_slot_label(6, 4, true) == "7 TAB\n4", "compact hotbar labels fit narrow mobile slots")
+	_expect(MineplusInventory.hotbar_slot_label(-1, 10).is_empty(), "invalid hotbar slots have no label")
+	_expect(MineplusInventory.hotbar_tooltip(6, 4) == "Tecla 7 • Tábuas • 4/999", "hotbar tooltip explains the shortcut and stack capacity")
+	_expect(MineplusInventory.cycle_hotbar_index(6, 1) == 0, "scrolling forward wraps from the last hotbar slot")
+	_expect(MineplusInventory.cycle_hotbar_index(0, -1) == 6, "scrolling backward wraps from the first hotbar slot")
+	_expect(MineplusInventory.cycle_hotbar_index(3, 0) == 3, "zero scroll direction preserves the current slot")
+	_expect(MineplusInventory.cycle_hotbar_index(0, 1, 0) == -1, "empty hotbars reject cycling")
 
 	var world_script := load("res://scripts/world.gd") as GDScript
 	_expect(world_script != null, "world script loads with the inventory catalog")
@@ -34,6 +42,12 @@ func _run() -> void:
 		_expect(world.selected_block == 6, "selecting planks from inventory equips the matching hotbar block")
 		world._equip_inventory_item(6)
 		_expect(world.selected_block == 6, "raw wood cannot replace the selected placeable hotbar block")
+		world._cycle_hotbar(1)
+		_expect(world.selected_block == 0, "forward hotbar cycling selects the next block")
+		world._cycle_hotbar(-1)
+		_expect(world.selected_block == 6, "backward hotbar cycling wraps to the last block")
+		world._cycle_hotbar(0)
+		_expect(world.selected_block == 6, "zero hotbar direction leaves the selection unchanged")
 		world.free()
 
 	if failures == 0:
