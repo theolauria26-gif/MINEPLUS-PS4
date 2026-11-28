@@ -51,7 +51,7 @@ static func hotbar_slot_label(block_type: int, item_count: int, compact: bool = 
 	if block_type < 0 or block_type >= HOTBAR_ITEM_INDICES.size():
 		return ""
 	var item_index: int = HOTBAR_ITEM_INDICES[block_type]
-	var label := HOTBAR_SHORT_NAMES[block_type] if compact else ITEM_NAMES[item_index].to_upper()
+	var label: String = HOTBAR_SHORT_NAMES[block_type] if compact else ITEM_NAMES[item_index].to_upper()
 	return "%d %s\n%d" % [block_type + 1, label, maxi(0, item_count)]
 
 static func hotbar_tooltip(block_type: int, item_count: int) -> String:
