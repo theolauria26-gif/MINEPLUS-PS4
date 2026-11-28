@@ -423,19 +423,32 @@ func _add_hotbar_buttons(hud: Control) -> void:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 4)
 	hud.add_child(bar)
+	var compact_hotbar := viewport_width < 560.0
 	for i in range(BLOCK_NAMES.size()):
 		var slot := Button.new()
-		slot.text = str(i + 1) + " " + BLOCK_NAMES[i].substr(0, 3).to_upper()
-		slot.custom_minimum_size = Vector2((bar_width - 24.0) / float(BLOCK_NAMES.size()), 38)
-		slot.add_theme_font_size_override("font_size", 9)
+		slot.text = MineplusInventory.hotbar_slot_label(i, _hotbar_inventory_count(i), compact_hotbar)
+		slot.custom_minimum_size = Vector2((bar_width - 24.0) / float(BLOCK_NAMES.size()), 42)
+		slot.add_theme_font_size_override("font_size", 8 if compact_hotbar else 9)
+		slot.tooltip_text = MineplusInventory.hotbar_tooltip(i, _hotbar_inventory_count(i))
 		slot.pressed.connect(_select_block.bind(i))
 		bar.add_child(slot)
 		hotbar_buttons.append(slot)
 	_update_hotbar()
 
+func _hotbar_inventory_count(block_type: int) -> int:
+	var inventory_index := MineplusCrafting.inventory_index_for_block(block_type)
+	if inventory_index < 0 or inventory_index >= block_counts.size():
+		return 0
+	return block_counts[inventory_index]
+
 func _select_block(index: int) -> void:
 	selected_block = clampi(index, 0, BLOCK_NAMES.size() - 1)
 	_update_hotbar()
+
+func _cycle_hotbar(direction: int) -> void:
+	var next_index := MineplusInventory.cycle_hotbar_index(selected_block, direction, BLOCK_NAMES.size())
+	if next_index >= 0:
+		_select_block(next_index)
 
 func _add_inventory_button(hud: Control) -> void:
 	var button := Button.new()
@@ -912,10 +925,19 @@ func _add_hold_button(parent: HBoxContainer, caption: String, action: String, ui
 
 func _update_hotbar() -> void:
 	if hotbar_label:
-		var inventory_index := MineplusCrafting.inventory_index_for_block(selected_block)
-		hotbar_label.text = BLOCK_NAMES[selected_block].to_upper() + "  ×  " + str(block_counts[inventory_index])
+		hotbar_label.text = BLOCK_NAMES[selected_block].to_upper() + "  ×  " + str(_hotbar_inventory_count(selected_block))
+	var compact_hotbar := get_viewport().get_visible_rect().size.x < 560.0
 	for i in range(hotbar_buttons.size()):
-		hotbar_buttons[i].modulate = Color("#8ee3b1") if i == selected_block else Color("#ffffff")
+		var count := _hotbar_inventory_count(i)
+		var slot := hotbar_buttons[i]
+		slot.text = MineplusInventory.hotbar_slot_label(i, count, compact_hotbar)
+		slot.tooltip_text = MineplusInventory.hotbar_tooltip(i, count)
+		if i == selected_block:
+			slot.modulate = Color("#8ee3b1")
+		elif count > 0:
+			slot.modulate = Color.WHITE
+		else:
+			slot.modulate = Color(0.52, 0.56, 0.60, 0.68)
 	_refresh_inventory()
 
 func _physics_process(delta: float) -> void:
@@ -980,6 +1002,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact(false)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_interact(true)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			var inventory_closed := inventory_panel == null or not inventory_panel.visible
+			if inventory_closed and not get_tree().paused:
+				_cycle_hotbar(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			_toggle_pause()
