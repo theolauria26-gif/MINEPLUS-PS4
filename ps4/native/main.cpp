@@ -19,6 +19,7 @@
 #include "world_grid.hpp"
 #include "dungeon_loot.hpp"
 #include "equipment.hpp"
+#include "crafting.hpp"
 #include "weapon_abilities.hpp"
 #include "boss_combat.hpp"
 namespace {
@@ -1387,26 +1388,14 @@ bool repair_selected_equipment(){
  return repaired;
 }
 void craft_item(){
- // Five deterministic survival recipes, all using resources already in the world.
  const int ironBarsBefore=stock[IronBar];
- switch(selectedRecipe){
-  case 0: // Reinforced darkstone
-   if(stock[Stone]>=3&&stock[Wood]>=2&&stock[DarkStone]<=9997){stock[Stone]-=3;stock[Wood]-=2;stock[DarkStone]+=2;}break;
-  case 1: // Forest moss
-   if(stock[Dirt]>=3&&stock[Wood]>=1&&stock[Moss]<=9997){stock[Dirt]-=3;stock[Wood]-=1;stock[Moss]+=2;}break;
-  case 2: // Refined crystal
-   if(stock[Stone]>=4&&stock[Bone]>=1&&stock[Crystal]<=9998){stock[Stone]-=4;stock[Bone]-=1;stock[Crystal]+=1;}break;
-  case 3: // Bone stakes
-   if(stock[Wood]>=2&&stock[Stone]>=1&&stock[Bone]<=9997){stock[Wood]-=2;stock[Stone]-=1;stock[Bone]+=2;}break;
-  case 4: // Carved stone
-   if(stock[Dirt]>=3&&stock[Bone]>=1&&stock[Stone]<=9997){stock[Dirt]-=3;stock[Bone]-=1;stock[Stone]+=2;}break;
-  case 5: if(stock[IronOre]>=3&&stock[Ember]>=1&&stock[IronBar]<=9997){stock[IronOre]-=3;stock[Ember]-=1;stock[IronBar]+=2;}break;
-  case 6: if(stock[Obsidian]>=3&&stock[IronOre]>=1&&stock[ObsidianCore]<=9998){stock[Obsidian]-=3;stock[IronOre]-=1;stock[ObsidianCore]+=1;}break;
-  case 7: if(stock[Ember]>=3&&stock[Crystal]>=1&&stock[EmberCatalyst]<=9998){stock[Ember]-=3;stock[Crystal]-=1;stock[EmberCatalyst]+=1;}break;
-  case 8: if(stock[Rune]>=2&&stock[Crystal]>=2&&stock[AncientRune]<=9998){stock[Rune]-=2;stock[Crystal]-=2;stock[AncientRune]+=1;}break;
- }
+ const auto result=mineplus::CraftingCatalog::craft(static_cast<std::size_t>(selectedRecipe),stock.data(),stock.size());
+ if(result!=mineplus::CraftResult::Success)return;
  const int craftedIronBars=stock[IronBar]-ironBarsBefore;
- if(craftedIronBars>0){mineplus::surface_quest_add_progress(surfaceQuestProgress,18,static_cast<std::uint16_t>(craftedIronBars));save_world(false);}
+ if(craftedIronBars>0)
+  mineplus::surface_quest_add_progress(surfaceQuestProgress,18,static_cast<std::uint16_t>(craftedIronBars));
+ // Every successful recipe is durable immediately; do not wait for the 30-second autosave.
+ save_world(false);
 }
 bool open_treasure_chest(int x,int y){
   if(tile_at(x,y)!=ChestClosed)return false;

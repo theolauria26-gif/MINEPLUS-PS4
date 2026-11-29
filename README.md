@@ -46,6 +46,14 @@ As quatro receitas do protótipo foram centralizadas em `scripts/crafting.gd`, s
 O teste `scripts/tests/crafting_test.gd` cobre custos e resultados das quatro receitas, falta de materiais, pilha de saída cheia, ferramentas duplicadas, inventário inválido e ausência de mutação parcial; também verifica que o bloco de tábuas consome a pilha de tábuas, não a madeira bruta. O workflow Godot executa esse teste com Godot 4.3 headless junto aos testes de persistência e lobby. Isso valida a lógica de crafting, mas não substitui teste de interface/toque em aparelho físico.
 
 
+## Fabricação nativa transacional
+
+O cliente C++/SDL2 usa agora `ps4/native/crafting.hpp` e `crafting.cpp` como catálogo único das nove receitas exibidas na bancada. A validação verifica os 31 contadores do inventário, os ingredientes agregados e o espaço da pilha de saída (limite de 9.999) antes de alterar qualquer quantidade. A aplicação ocorre em uma cópia temporária e só substitui o inventário quando a transação inteira é válida; receita inexistente, inventário inválido, materiais insuficientes ou saída cheia deixam todas as pilhas intactas.
+
+A integração preserva os mesmos índices de materiais e as mesmas quantidades das nove receitas anteriores. Toda fabricação bem-sucedida agora chama o salvamento imediatamente, inclusive receitas que não produzem barras de ferro; antes, algumas receitas dependiam do autosave de 30 segundos. A receita de barras continua atualizando o progresso da missão correspondente. O formato do save nativo permanece na versão 12, pois nenhuma estrutura persistida foi alterada.
+
+`ps4/native/tests/crafting_tests.cpp` cobre as nove receitas, resultados e consumo, pilha de saída cheia, falta de ingredientes, índice de receita inválido e inventários nulos, curtos, negativos ou acima do limite. O teste é executado no workflow nativo com `-Wall -Wextra -Werror`. A compilação local deste módulo e do teste passou com Clang C++17; a build PS4 completa depende da execução do workflow com OpenOrbis.
+
 ## Build PS4
 
 O workflow [Build MINEPLUS PS4 PKG](.github/workflows/ps4-native.yml) baixa OpenOrbis v0.5.4, compila os testes portáveis, gera o EBOOT, cria o PKG e executa validações estruturais. O artefato `MINEPLUS-PS4-PKG` só é publicado se todas as etapas passarem.
@@ -83,6 +91,7 @@ O workflow executa testes C++ portáveis para:
 - adaptadores de mundo fixo e streamed.
 - seleção dos três slots Godot, seeds distintas, classificação de saves inválidos e recuperação de backup no lobby.
 - custos, saídas, limites de pilha, ferramentas duplicadas e rejeição segura de inventários inválidos nas receitas Godot.
+- as nove receitas do cliente C++/PS4, consumo atômico, capacidade da pilha de saída e rejeição de inventário inválido.
 
 O workflow Godot também verifica o script e a cena do lobby (`scripts/world_lobby.gd` e `scenes/world_lobby.tscn`), a instanciação do mundo streamed, os testes de recuperação do codec de save versão 8 e migração da versão 7, as regras de entrada touch em modo headless e a tela de lobby/seleção dos três slots, incluindo seeds distintas e proteção contra sobrescrita de saves inválidos. Os testes não substituem teste de desempenho, controles e instalação no hardware PS4.
 
@@ -92,6 +101,7 @@ A validação mais recente deste conjunto, no commit `7250a8fa`, concluiu com su
 
 - `ps4/native/main.cpp`: loop SDL2 e gameplay atual.
 - `ps4/native/pcg_world.hpp/.cpp`: geração procedural.
+- `ps4/native/crafting.hpp/.cpp`: catálogo e aplicação transacional das nove receitas.
 - `ps4/native/chunk_generator.hpp/.cpp`: geração de chunks determinísticos.
 - `ps4/native/chunk_cache.hpp/.cpp`: cache LRU e journals de edição.
 - `ps4/native/world_runtime.hpp/.cpp`: API de mundo streamed.
