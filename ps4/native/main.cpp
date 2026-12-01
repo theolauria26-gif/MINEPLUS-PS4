@@ -20,6 +20,7 @@
 #include "dungeon_loot.hpp"
 #include "equipment.hpp"
 #include "crafting.hpp"
+#include "inventory_catalog.hpp"
 #include "weapon_abilities.hpp"
 #include "boss_combat.hpp"
 namespace {
@@ -45,6 +46,7 @@ Uint32 lastBossAttackAt=0;
 bool lastBossAttackHitPlayer=false;
 constexpr int BOSS_X=COLS/2+16,BOSS_Y=ROWS/2;
 bool equipmentPage=false;
+mineplus::InventoryCategory selectedInventoryCategory=mineplus::InventoryCategory::All;
 std::uint64_t worldSeed=4839201ULL;
 Uint32 lastDamage=0,damageCooldown=0,lastCreatureHit=0,lastBossHitAt=0,lastSaveAt=0,lastWeaponArtAt=0,weaponArtFlashUntil=0,worldVisualTicks=0;
 Uint32 bossClockMs=0,lastBossClockTick=0;bool lastSaveSucceeded=true;int lastCreatureHitX=-100,lastCreatureHitY=-100;
@@ -1365,6 +1367,7 @@ void update_creatures(){
 bool target_tile(int& x,int& y){x=px+faceX;y=py+faceY;return worldGrid.contains(x,y);}
 void place_block(){int x=0,y=0;int block=selected+1;if(target_tile(x,y)&&tile_at(x,y)==Air&&block<=8&&stock[block]>0&&set_tile_at(x,y,static_cast<unsigned char>(block)))--stock[block];}
 void change_recipe(int direction){selectedRecipe=(selectedRecipe+direction+9)%9;}
+void change_inventory_category(int direction){selectedInventoryCategory=mineplus::InventoryCatalog::cycle(selectedInventoryCategory,direction);}
 void change_equipment(int direction){selectedEquipment=(selectedEquipment+direction+25)%25;}
 mineplus::EquipmentId selected_equipment_id(){return static_cast<mineplus::EquipmentId>(selectedEquipment+1);}
 bool craft_equipment(){
@@ -2001,13 +2004,37 @@ void draw_world(){
     draw_text("R / CONTROLLER X REPAIR WITH TIER MATERIALS",265,580,1,184,205,184);
     draw_text("V PAGE  /  U EQUIP  /  BACK CLOSE",650,585,1,184,205,184);
    }else{
-    static const int itemIds[25]={Grass,Dirt,Stone,Wood,Moss,Crystal,Bone,DarkStone,IronOre,Obsidian,Ember,Rune,IronBar,ObsidianCore,EmberCatalyst,AncientRune,22,23,24,25,26,27,28,29,30};
-    static const char* itemNames[25]={"GRASS","DIRT","STONE","WOOD","MOSS","CRYSTAL","BONE","DARKSTONE","IRON ORE","OBSIDIAN","EMBER","RUNE","IRON BARS","OBSIDIAN CORE","EMBER CATALYST","ANCIENT RUNE","COINS","HERBS","BONE SHARDS","DUNGEON ORE","CRYSTAL SHARDS","RUNE FRAGMENTS","EMBER CORES","ANCIENT RELICS","BOSS SIGILS"};
-    for(int i=0;i<25;i++){int x=265+(i%4)*188,y=245+(i/4)*40,id=itemIds[i];rect(x,y,170,36,27,43,43);Uint8 r,g,b;if(id>=22)inventory_item_color(id,r,g,b);else tile_color(id,r,g,b);rect(x+7,y+4,27,27,r,g,b);outline(x,y,170,36,75,145,98);draw_text(itemNames[i],x+41,y+5,1,208,215,208);char amount[12];std::snprintf(amount,sizeof(amount),"%d",stock[id]);draw_text(amount,x+41,y+21,1,160,220,174);}
+    for(std::size_t ci=0;ci<mineplus::InventoryCatalog::category_count;++ci){
+     const auto category=static_cast<mineplus::InventoryCategory>(ci);
+     const bool active=category==selectedInventoryCategory;
+     const int x=265+static_cast<int>(ci)*142;
+     rect(x,218,132,20,active?43:20,active?72:34,active?54:39);
+     outline(x,218,132,20,active?115:58,active?205:91,active?139:70);
+     draw_text(mineplus::InventoryCatalog::category_name(category),x+8,223,1,
+               active?235:145,active?225:170,active?190:155);
+    }
+    const auto visibleItems=mineplus::InventoryCatalog::count(selectedInventoryCategory);
+    for(std::size_t i=0;i<visibleItems;++i){
+     const auto* entry=mineplus::InventoryCatalog::item_at(selectedInventoryCategory,i);
+     if(!entry)continue;
+     const int id=entry->inventory_index;
+     const int x=265+(static_cast<int>(i)%4)*188;
+     const int y=247+(static_cast<int>(i)/4)*40;
+     rect(x,y,170,36,27,43,43);
+     Uint8 r,g,b;
+     if(id>=22)inventory_item_color(id,r,g,b);else tile_color(id,r,g,b);
+     rect(x+7,y+4,27,27,r,g,b);
+     outline(x,y,170,36,75,145,98);
+     draw_text(entry->name,x+41,y+5,1,208,215,208);
+     char amount[12];
+     std::snprintf(amount,sizeof(amount),"%d",stock[id]);
+     draw_text(amount,x+41,y+21,1,160,220,174);
+    }
     static const char* recipes[9]={"DARKSTONE: 3 STONE + 2 WOOD","MOSS: 3 DIRT + 1 WOOD","CRYSTAL: 4 STONE + 1 BONE","BONE: 2 WOOD + 1 STONE","STONE: 3 DIRT + 1 BONE","IRON BARS: 3 ORE + 1 EMBER","OBSIDIAN CORE: 3 OBSIDIAN + 1 ORE","EMBER CATALYST: 3 EMBER + 1 CRYSTAL","ANCIENT RUNE: 2 RUNES + 2 CRYSTAL"};
     draw_text("CRAFTING",1010,218,2,132,235,166);
     for(int ri=0;ri<9;ri++)draw_text(recipes[ri],1010,245+ri*25,1,ri==selectedRecipe?245:145,ri==selectedRecipe?220:165,ri==selectedRecipe?145:160);
     draw_text("L/R SELECT  /  A CRAFT",1010,485,1,184,205,184);
+    draw_text("Q/Z OR DPAD UP/DOWN FILTER",265,565,1,184,205,184);
     draw_text("F OPENS TREASURE CHESTS  /  BACK CLOSE",650,565,1,184,205,184);
    }
   }
@@ -2024,6 +2051,8 @@ void handle_key(SDL_Keycode k){
  if(!inventory){if(k==SDLK_q)turn_player(-1);if(k==SDLK_r)turn_player(1);if(k==SDLK_g)use_weapon_art();if(k==SDLK_t)talk_to_nearest_npc();if(k==SDLK_b)open_surface_trade();}
  if(inventory){
   if(k==SDLK_v){equipmentPage=!equipmentPage;return;}
+  if(!equipmentPage&&k==SDLK_q){change_inventory_category(1);return;}
+  if(!equipmentPage&&k==SDLK_z){change_inventory_category(-1);return;}
   if(equipmentPage){
    if(k==SDLK_RIGHT||k==SDLK_d||k==SDLK_c)change_equipment(1);
    if(k==SDLK_LEFT||k==SDLK_a)change_equipment(-1);
@@ -2046,4 +2075,4 @@ void handle_key(SDL_Keycode k){
  if(k==SDLK_SPACE)place_block();if(k==SDLK_f)mine_block();
 }
 }
-int main(int,char**){if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0)return 1;window=SDL_CreateWindow("MINEPLUS",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,W,H,SDL_WINDOW_SHOWN);if(!window){SDL_Quit();return 2;}renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC);if(!renderer)renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);if(!renderer){SDL_DestroyWindow(window);SDL_Quit();return 3;}SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);SDL_RenderSetLogicalSize(renderer,W,H);if(SDL_NumJoysticks()>0&&SDL_IsGameController(0))pad=SDL_GameControllerOpen(0);init_world();load_world();build_boss_arena();bossClockMs=SDL_GetTicks();lastBossClockTick=bossClockMs;lastSurfaceEventTick=bossClockMs;currentSurfaceEvent=mineplus::surface_event_at(worldSeed,surfaceEventClockMs);primordialBoss.state_started_at=bossClockMs;Uint32 lastAutosave=SDL_GetTicks();while(running){const Uint32 frameStart=SDL_GetTicks();const Uint32 wallNow=frameStart;if(lastBossClockTick==0)lastBossClockTick=wallNow;if(playing&&!paused&&!inventory)bossClockMs+=wallNow-lastBossClockTick;lastBossClockTick=wallNow;if(lastSurfaceEventTick==0)lastSurfaceEventTick=wallNow;if(playing&&!paused&&!inventory)surfaceEventClockMs+=wallNow-lastSurfaceEventTick;lastSurfaceEventTick=wallNow;currentSurfaceEvent=mineplus::surface_event_at(worldSeed,surfaceEventClockMs);SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)running=false;if(e.type==SDL_KEYDOWN&&e.key.repeat==0)handle_key(e.key.keysym.sym);if(e.type==SDL_MOUSEBUTTONDOWN&&playing&&!paused&&!inventory&&!tradeOpen){if(e.button.button==SDL_BUTTON_LEFT)mine_block();else if(e.button.button==SDL_BUTTON_RIGHT)place_block();}if(e.type==SDL_CONTROLLERBUTTONDOWN){switch(e.cbutton.button){case SDL_CONTROLLER_BUTTON_START:if(tradeOpen)tradeOpen=false;else if(!playing)playing=true;else{paused=!paused;inventory=false;}break;case SDL_CONTROLLER_BUTTON_BACK:if(playing&&!paused)inventory=!inventory;break;case SDL_CONTROLLER_BUTTON_A:if(!playing)playing=true;else if(paused)paused=false;else if(inventory){if(equipmentPage)craft_equipment();else craft_item();}else place_block();break;case SDL_CONTROLLER_BUTTON_X:if(tradeOpen)buy_selected_trade_offer();else if(playing&&!inventory&&nearest_settlement_npc()!=settlementNpcCount)open_surface_trade();else if(paused)save_world();else if(playing&&inventory&&equipmentPage)repair_selected_equipment();else if(playing&&!inventory)mine_block();break;case SDL_CONTROLLER_BUTTON_B:if(tradeOpen)tradeOpen=false;else if(inventory)inventory=false;else if(paused)paused=false;else if(playing)paused=true;else running=false;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:if(playing&&!paused&&!inventory)move_player(0,-1);break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:if(playing&&!paused&&!inventory)move_player(0,1);break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:if(tradeOpen)selectedTradeOffer=static_cast<std::uint8_t>((selectedTradeOffer+2u)%3u);else if(playing&&!paused&&!inventory)move_player(-1,0);break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:if(tradeOpen)selectedTradeOffer=static_cast<std::uint8_t>((selectedTradeOffer+1u)%3u);else if(playing&&!paused&&!inventory)move_player(1,0);break;case SDL_CONTROLLER_BUTTON_Y:if(playing&&!paused)inventory=!inventory;break;case SDL_CONTROLLER_BUTTON_RIGHTSTICK:if(inventory){if(equipmentPage)equip_selected_equipment();else craft_item();}else if(playing&&!paused)use_weapon_art();break;case SDL_CONTROLLER_BUTTON_LEFTSTICK:if(inventory)equipmentPage=!equipmentPage;else if(playing&&!paused)talk_to_nearest_npc();break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:if(inventory){if(equipmentPage)change_equipment(-1);else change_recipe(-1);}else selected=(selected+7)%8;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:if(inventory){if(equipmentPage)change_equipment(1);else change_recipe(1);}else selected=(selected+1)%8;break;default:break;}}}if(playing&&!paused&&!inventory&&!tradeOpen){update_creatures();update_settlement_npcs();update_primordial_boss(bossClockMs);}if(playing&&!paused&&!inventory&&!tradeOpen)update_player_combat();if(playing&&!paused&&!inventory&&!tradeOpen&&pad){Uint32 now=SDL_GetTicks();if(now-lastTurn>230){Sint16 rx=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_RIGHTX);if(rx>18000){turn_player(1);lastTurn=now;}else if(rx< -18000){turn_player(-1);lastTurn=now;}}if(now-lastMove>155){Sint16 ax=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTX),ay=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTY);if(ax>18000){move_player(1,0);lastMove=now;}else if(ax< -18000){move_player(-1,0);lastMove=now;}else if(ay>18000){move_player(0,1);lastMove=now;}else if(ay< -18000){move_player(0,-1);lastMove=now;}}}if(playing&&!paused&&SDL_GetTicks()-lastAutosave>30000){save_world(false);lastAutosave=SDL_GetTicks();}if(playing)draw_world();else draw_menu();SDL_RenderPresent(renderer);const Uint32 frameElapsed=SDL_GetTicks()-frameStart;if(frameElapsed<16u)SDL_Delay(16u-frameElapsed);}save_world(false);if(pad)SDL_GameControllerClose(pad);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 0;}
+int main(int,char**){if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER|SDL_INIT_EVENTS)!=0)return 1;window=SDL_CreateWindow("MINEPLUS",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,W,H,SDL_WINDOW_SHOWN);if(!window){SDL_Quit();return 2;}renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC);if(!renderer)renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);if(!renderer){SDL_DestroyWindow(window);SDL_Quit();return 3;}SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);SDL_RenderSetLogicalSize(renderer,W,H);if(SDL_NumJoysticks()>0&&SDL_IsGameController(0))pad=SDL_GameControllerOpen(0);init_world();load_world();build_boss_arena();bossClockMs=SDL_GetTicks();lastBossClockTick=bossClockMs;lastSurfaceEventTick=bossClockMs;currentSurfaceEvent=mineplus::surface_event_at(worldSeed,surfaceEventClockMs);primordialBoss.state_started_at=bossClockMs;Uint32 lastAutosave=SDL_GetTicks();while(running){const Uint32 frameStart=SDL_GetTicks();const Uint32 wallNow=frameStart;if(lastBossClockTick==0)lastBossClockTick=wallNow;if(playing&&!paused&&!inventory)bossClockMs+=wallNow-lastBossClockTick;lastBossClockTick=wallNow;if(lastSurfaceEventTick==0)lastSurfaceEventTick=wallNow;if(playing&&!paused&&!inventory)surfaceEventClockMs+=wallNow-lastSurfaceEventTick;lastSurfaceEventTick=wallNow;currentSurfaceEvent=mineplus::surface_event_at(worldSeed,surfaceEventClockMs);SDL_Event e;while(SDL_PollEvent(&e)){if(e.type==SDL_QUIT)running=false;if(e.type==SDL_KEYDOWN&&e.key.repeat==0)handle_key(e.key.keysym.sym);if(e.type==SDL_MOUSEBUTTONDOWN&&playing&&!paused&&!inventory&&!tradeOpen){if(e.button.button==SDL_BUTTON_LEFT)mine_block();else if(e.button.button==SDL_BUTTON_RIGHT)place_block();}if(e.type==SDL_CONTROLLERBUTTONDOWN){switch(e.cbutton.button){case SDL_CONTROLLER_BUTTON_START:if(tradeOpen)tradeOpen=false;else if(!playing)playing=true;else{paused=!paused;inventory=false;}break;case SDL_CONTROLLER_BUTTON_BACK:if(playing&&!paused)inventory=!inventory;break;case SDL_CONTROLLER_BUTTON_A:if(!playing)playing=true;else if(paused)paused=false;else if(inventory){if(equipmentPage)craft_equipment();else craft_item();}else place_block();break;case SDL_CONTROLLER_BUTTON_X:if(tradeOpen)buy_selected_trade_offer();else if(playing&&!inventory&&nearest_settlement_npc()!=settlementNpcCount)open_surface_trade();else if(paused)save_world();else if(playing&&inventory&&equipmentPage)repair_selected_equipment();else if(playing&&!inventory)mine_block();break;case SDL_CONTROLLER_BUTTON_B:if(tradeOpen)tradeOpen=false;else if(inventory)inventory=false;else if(paused)paused=false;else if(playing)paused=true;else running=false;break;case SDL_CONTROLLER_BUTTON_DPAD_UP:if(playing&&!paused&&inventory&&!equipmentPage)change_inventory_category(-1);else if(playing&&!paused&&!inventory)move_player(0,-1);break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:if(playing&&!paused&&inventory&&!equipmentPage)change_inventory_category(1);else if(playing&&!paused&&!inventory)move_player(0,1);break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:if(tradeOpen)selectedTradeOffer=static_cast<std::uint8_t>((selectedTradeOffer+2u)%3u);else if(playing&&!paused&&!inventory)move_player(-1,0);break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:if(tradeOpen)selectedTradeOffer=static_cast<std::uint8_t>((selectedTradeOffer+1u)%3u);else if(playing&&!paused&&!inventory)move_player(1,0);break;case SDL_CONTROLLER_BUTTON_Y:if(playing&&!paused)inventory=!inventory;break;case SDL_CONTROLLER_BUTTON_RIGHTSTICK:if(inventory){if(equipmentPage)equip_selected_equipment();else craft_item();}else if(playing&&!paused)use_weapon_art();break;case SDL_CONTROLLER_BUTTON_LEFTSTICK:if(inventory)equipmentPage=!equipmentPage;else if(playing&&!paused)talk_to_nearest_npc();break;case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:if(inventory){if(equipmentPage)change_equipment(-1);else change_recipe(-1);}else selected=(selected+7)%8;break;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:if(inventory){if(equipmentPage)change_equipment(1);else change_recipe(1);}else selected=(selected+1)%8;break;default:break;}}}if(playing&&!paused&&!inventory&&!tradeOpen){update_creatures();update_settlement_npcs();update_primordial_boss(bossClockMs);}if(playing&&!paused&&!inventory&&!tradeOpen)update_player_combat();if(playing&&!paused&&!inventory&&!tradeOpen&&pad){Uint32 now=SDL_GetTicks();if(now-lastTurn>230){Sint16 rx=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_RIGHTX);if(rx>18000){turn_player(1);lastTurn=now;}else if(rx< -18000){turn_player(-1);lastTurn=now;}}if(now-lastMove>155){Sint16 ax=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTX),ay=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTY);if(ax>18000){move_player(1,0);lastMove=now;}else if(ax< -18000){move_player(-1,0);lastMove=now;}else if(ay>18000){move_player(0,1);lastMove=now;}else if(ay< -18000){move_player(0,-1);lastMove=now;}}}if(playing&&!paused&&SDL_GetTicks()-lastAutosave>30000){save_world(false);lastAutosave=SDL_GetTicks();}if(playing)draw_world();else draw_menu();SDL_RenderPresent(renderer);const Uint32 frameElapsed=SDL_GetTicks()-frameStart;if(frameElapsed<16u)SDL_Delay(16u-frameElapsed);}save_world(false);if(pad)SDL_GameControllerClose(pad);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();return 0;}
