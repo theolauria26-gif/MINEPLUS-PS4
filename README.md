@@ -54,6 +54,14 @@ A integração preserva os mesmos índices de materiais e as mesmas quantidades 
 
 `ps4/native/tests/crafting_tests.cpp` cobre as nove receitas, resultados e consumo, pilha de saída cheia, falta de ingredientes, índice de receita inválido e inventários nulos, curtos, negativos ou acima do limite. O teste é executado no workflow nativo com `-Wall -Wextra -Werror`. A compilação local deste módulo e do teste passou com Clang C++17; a build PS4 completa depende da execução do workflow com OpenOrbis.
 
+## Inventário nativo por categorias
+
+O inventário do cliente C++/SDL2 agora usa `ps4/native/inventory_catalog.hpp/.cpp` como catálogo único para as 25 entradas já persistidas. A tela pode filtrar **ALL**, **BLOCKS**, **MATERIALS**, **CRAFTED** e **LOOT** sem alterar índices, quantidades ou o formato do save. Blocos reúne grama, terra, pedra, madeira, musgo e darkstone; materiais reúne cristal, osso, minério de ferro, obsidiana, brasa e runa; itens fabricados reúne barras, núcleo de obsidiana, catalisador e runa antiga; loot reúne moedas, ervas, fragmentos e recompensas de masmorra/chefe.
+
+Com o inventário aberto na página de itens, **Q/Z** alterna a categoria no teclado e **D-pad cima/baixo** faz o mesmo no controle. Os ombros continuam reservados para percorrer as receitas; na página de equipamentos, esses comandos não mudam o filtro. O catálogo expõe consultas limitadas e determinísticas, e uma categoria inválida retorna lista vazia ou o rótulo seguro ALL. Como a filtragem é apenas de apresentação, não foi necessária migração do save nativo versão 12.
+
+`ps4/native/tests/inventory_catalog_tests.cpp` verifica as cinco contagens, a unicidade dos 25 índices, a ordem dos itens filtrados, categorias inválidas e a navegação circular. O workflow PS4 compila esse teste com C++17, `-Wall -Wextra -Werror`; a aprovação do workflow e da build EBOOT/PKG será registrada após sua execução.
+
 ## Build PS4
 
 O workflow [Build MINEPLUS PS4 PKG](.github/workflows/ps4-native.yml) baixa OpenOrbis v0.5.4, compila os testes portáveis, gera o EBOOT, cria o PKG e executa validações estruturais. O artefato `MINEPLUS-PS4-PKG` só é publicado se todas as etapas passarem.
@@ -92,6 +100,7 @@ O workflow executa testes C++ portáveis para:
 - seleção dos três slots Godot, seeds distintas, classificação de saves inválidos e recuperação de backup no lobby.
 - custos, saídas, limites de pilha, ferramentas duplicadas e rejeição segura de inventários inválidos nas receitas Godot.
 - as nove receitas do cliente C++/PS4, consumo atômico, capacidade da pilha de saída e rejeição de inventário inválido.
+- catálogo nativo de 25 itens, cinco filtros, índices únicos e navegação circular das categorias.
 
 O workflow Godot também verifica o script e a cena do lobby (`scripts/world_lobby.gd` e `scenes/world_lobby.tscn`), a instanciação do mundo streamed, os testes de recuperação do codec de save versão 8 e migração da versão 7, as regras de entrada touch em modo headless e a tela de lobby/seleção dos três slots, incluindo seeds distintas e proteção contra sobrescrita de saves inválidos. Os testes não substituem teste de desempenho, controles e instalação no hardware PS4.
 
@@ -102,6 +111,7 @@ A validação mais recente deste conjunto, no commit `7250a8fa`, concluiu com su
 - `ps4/native/main.cpp`: loop SDL2 e gameplay atual.
 - `ps4/native/pcg_world.hpp/.cpp`: geração procedural.
 - `ps4/native/crafting.hpp/.cpp`: catálogo e aplicação transacional das nove receitas.
+- `ps4/native/inventory_catalog.hpp/.cpp`: catálogo de itens e filtros do inventário nativo.
 - `ps4/native/chunk_generator.hpp/.cpp`: geração de chunks determinísticos.
 - `ps4/native/chunk_cache.hpp/.cpp`: cache LRU e journals de edição.
 - `ps4/native/world_runtime.hpp/.cpp`: API de mundo streamed.
