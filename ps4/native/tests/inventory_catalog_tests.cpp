@@ -55,5 +55,16 @@ int main() {
     category = InventoryCatalog::cycle(static_cast<InventoryCategory>(99), 1);
     assert(category == InventoryCategory::Blocks);
 
+    assert(InventoryCatalog::normalize_selection(InventoryCategory::All, 25) == 0);
+    assert(InventoryCatalog::normalize_selection(InventoryCategory::Blocks, 11) == 5);
+    assert(InventoryCatalog::normalize_selection(
+        static_cast<InventoryCategory>(99), 7) == 0);
+    assert(InventoryCatalog::move_selection(InventoryCategory::Blocks, 0, -1) == 5);
+    assert(InventoryCatalog::move_selection(InventoryCategory::Blocks, 5, 1) == 0);
+    assert(InventoryCatalog::move_selection(InventoryCategory::Materials, 2, 1) == 3);
+    assert(InventoryCatalog::move_selection(InventoryCategory::All, 8, 0) == 8);
+    assert(InventoryCatalog::move_selection(
+        static_cast<InventoryCategory>(99), 0, 1) == 0);
+
     std::cout << "Native inventory catalog tests passed\n";
 }
