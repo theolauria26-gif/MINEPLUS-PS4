@@ -31,6 +31,11 @@ public:
     static std::size_t count(InventoryCategory category);
     static const InventoryItem* item_at(InventoryCategory category,
                                          std::size_t filtered_index);
+    static std::size_t normalize_selection(InventoryCategory category,
+                                           std::size_t selected_index);
+    static std::size_t move_selection(InventoryCategory category,
+                                      std::size_t selected_index,
+                                      int direction);
     static InventoryCategory cycle(InventoryCategory current, int direction);
 };
 
