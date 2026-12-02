@@ -94,6 +94,27 @@ const InventoryItem* InventoryCatalog::item_at(
     return nullptr;
 }
 
+std::size_t InventoryCatalog::normalize_selection(InventoryCategory category,
+                                                         std::size_t selected_index) {
+    const std::size_t visible_count = count(category);
+    return visible_count == 0 ? 0 : selected_index % visible_count;
+}
+
+std::size_t InventoryCatalog::move_selection(InventoryCategory category,
+                                              std::size_t selected_index,
+                                              int direction) {
+    const std::size_t visible_count = count(category);
+    if (visible_count == 0 || direction == 0) {
+        return normalize_selection(category, selected_index);
+    }
+
+    const std::size_t current = normalize_selection(category, selected_index);
+    if (direction > 0) {
+        return (current + 1) % visible_count;
+    }
+    return (current + visible_count - 1) % visible_count;
+}
+
 InventoryCategory InventoryCatalog::cycle(InventoryCategory current,
                                            int direction) {
     if (!valid_category(current)) {
