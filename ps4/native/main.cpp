@@ -2077,6 +2077,7 @@ void draw_world(){
     draw_text("W/S/ARROWS OR DPAD LEFT/RIGHT SELECT ITEM",265,565,1,184,205,184);
     draw_text("Q/Z OR DPAD UP/DOWN FILTER",265,582,1,184,205,184);
     draw_text("C/LEFT/RIGHT RECIPE  /  F CHESTS  /  BACK CLOSE",650,582,1,184,205,184);
+    draw_text("MOUSE CLICK: ITEM / TAB / RECIPE / CRAFT",265,599,1,160,195,170);
    }
   }
   else{draw_text("A / ENTER  CONTINUE",350,310,3);draw_text("X / F5  SAVE WORLD",350,375,3);draw_text("B / ESC  BACK TO WORLD",350,440,2);}
