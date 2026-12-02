@@ -1409,7 +1409,7 @@ bool inventory_click(int mouseX,int mouseY){
    const int x=265+static_cast<int>(ci)*142;
    if(mouseX>=x&&mouseX<x+132){
     const auto category=static_cast<mineplus::InventoryCategory>(ci);
-    if(category!=selectedInventoryCategory)change_inventory_category(static_cast<int>(ci)-static_cast<int>(selectedInventoryCategory));
+    if(category!=selectedInventoryCategory){selectedInventoryCategory=category;selectedInventoryItem=0;}
     return true;
    }
   }
@@ -2068,13 +2068,13 @@ void draw_world(){
     if(selectedEntry){
      char detail[96];
      std::snprintf(detail,sizeof(detail),"SELECTED: %s  /  COUNT %d / %d",selectedEntry->name,stock[selectedEntry->inventory_index],mineplus::CraftingCatalog::max_stack);
-     draw_text(detail,265,520,1,205,225,205);
+     draw_text(detail,265,535,1,205,225,205);
     }
     static const char* recipes[9]={"DARKSTONE: 3 STONE + 2 WOOD","MOSS: 3 DIRT + 1 WOOD","CRYSTAL: 4 STONE + 1 BONE","BONE: 2 WOOD + 1 STONE","STONE: 3 DIRT + 1 BONE","IRON BARS: 3 ORE + 1 EMBER","OBSIDIAN CORE: 3 OBSIDIAN + 1 ORE","EMBER CATALYST: 3 EMBER + 1 CRYSTAL","ANCIENT RUNE: 2 RUNES + 2 CRYSTAL"};
     draw_text("CRAFTING",1010,218,2,132,235,166);
     for(int ri=0;ri<9;ri++)draw_text(recipes[ri],1010,245+ri*25,1,ri==selectedRecipe?245:145,ri==selectedRecipe?220:165,ri==selectedRecipe?145:160);
     draw_text("L/R SELECT  /  A CRAFT",1010,485,1,184,205,184);
-    draw_text("W/S OR DPAD LEFT/RIGHT SELECT ITEM",265,565,1,184,205,184);
+    draw_text("W/S/ARROWS OR DPAD LEFT/RIGHT SELECT ITEM",265,565,1,184,205,184);
     draw_text("Q/Z OR DPAD UP/DOWN FILTER",265,582,1,184,205,184);
     draw_text("C/LEFT/RIGHT RECIPE  /  F CHESTS  /  BACK CLOSE",650,582,1,184,205,184);
    }
