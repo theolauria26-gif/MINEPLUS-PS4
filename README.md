@@ -62,6 +62,12 @@ Com o inventário aberto na página de itens, **Q/Z** alterna a categoria no tec
 
 `ps4/native/tests/inventory_catalog_tests.cpp` verifica as cinco contagens, a unicidade dos 25 índices, a ordem dos itens filtrados, categorias inválidas e a navegação circular. O workflow PS4 compila esse teste com C++17, `-Wall -Wextra -Werror`; a aprovação do workflow e da build EBOOT/PKG será registrada após sua execução.
 
+### Navegação dos itens no inventário nativo (02/12/2026)
+
+A tela de inventário do cliente C++/SDL2 agora permite selecionar visualmente um item dentro da categoria ativa. O cursor destaca a entrada e apresenta nome, quantidade atual e limite de pilha no painel inferior. A navegação é circular e não altera os contadores: **W/S** ou **setas cima/baixo** no teclado percorrem os itens; no DualShock, **D-pad esquerda/direita** percorre os itens, enquanto **D-pad cima/baixo** continua alternando as categorias. **Q/Z** continuam alternando categorias no teclado. A seleção é apenas estado de interface e não altera o formato do save versão 12.
+
+ps4/native/inventory_catalog.hpp/.cpp expõe `normalize_selection` e `move_selection` para manter o cursor válido ao trocar de categoria, percorrer as extremidades e lidar com categorias inválidas sem acessar índices fora da lista. `ps4/native/tests/inventory_catalog_tests.cpp` cobre wrap-around, seleção nula, direção zero e categorias inválidas. O workflow nativo já compila esse teste com C++17 e `-Wall -Wextra -Werror`; a integração em `main.cpp` será considerada validada somente depois que a execução do workflow para o commit correspondente terminar.
+
 ## Build PS4
 
 O workflow [Build MINEPLUS PS4 PKG](.github/workflows/ps4-native.yml) baixa OpenOrbis v0.5.4, compila os testes portáveis, gera o EBOOT, cria o PKG e executa validações estruturais. O artefato `MINEPLUS-PS4-PKG` só é publicado se todas as etapas passarem.
