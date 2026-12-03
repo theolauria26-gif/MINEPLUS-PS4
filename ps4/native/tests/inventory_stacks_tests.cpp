@@ -20,8 +20,9 @@ int main() {
     assert(slots[3] == 4);
 
     const auto before = slots;
-    assert(!InventoryStacks::transfer(slots, 1, 2, 9999));
-    assert(slots == before);
+    assert(InventoryStacks::transfer(slots, 1, 2, 9999));
+    assert(slots[1] == 0 && slots[2] == 29 && slots[3] == 4);
+    slots = before;
     assert(!InventoryStacks::split(slots, 1, 2, 2));
     assert(slots == before);
     assert(!InventoryStacks::discard(slots, 3, 5));
