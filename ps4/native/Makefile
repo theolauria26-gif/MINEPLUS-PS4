@@ -13,7 +13,7 @@ LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TO
 all: eboot.bin
 $(INTDIR):
 	mkdir -p $(INTDIR)
-$(INTDIR)/main.o: main.cpp pcg_world.hpp world_grid.hpp world_runtime.hpp dungeon_loot.hpp dungeon_graph.hpp equipment.hpp crafting.hpp inventory_catalog.hpp boss_combat.hpp surface_ecology.hpp surface_settlements.hpp surface_npcs.hpp surface_trade.hpp surface_quests.hpp surface_events.hpp | $(INTDIR)
+$(INTDIR)/main.o: main.cpp pcg_world.hpp world_grid.hpp world_runtime.hpp dungeon_loot.hpp dungeon_graph.hpp equipment.hpp crafting.hpp inventory_catalog.hpp inventory_stacks.hpp boss_combat.hpp surface_ecology.hpp surface_settlements.hpp surface_npcs.hpp surface_trade.hpp surface_quests.hpp surface_events.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ main.cpp
 $(INTDIR)/pcg_world.o: pcg_world.cpp pcg_world.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ pcg_world.cpp
@@ -47,6 +47,8 @@ $(INTDIR)/crafting.o: crafting.cpp crafting.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ crafting.cpp
 $(INTDIR)/inventory_catalog.o: inventory_catalog.cpp inventory_catalog.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ inventory_catalog.cpp
+$(INTDIR)/inventory_stacks.o: inventory_stacks.cpp inventory_stacks.hpp | $(INTDIR)
+	$(CXX) $(CXXFLAGS) -o $@ inventory_stacks.cpp
 $(INTDIR)/boss_combat.o: boss_combat.cpp boss_combat.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ boss_combat.cpp
 $(INTDIR)/surface_ecology.o: surface_ecology.cpp surface_ecology.hpp pcg_world.hpp | $(INTDIR)
@@ -67,7 +69,7 @@ $(INTDIR)/dungeon_voxel_builder.o: dungeon_voxel_builder.cpp dungeon_voxel_build
 	$(CXX) $(CXXFLAGS) -o $@ dungeon_voxel_builder.cpp
 $(INTDIR)/procedural_voxel_chunk.o: procedural_voxel_chunk.cpp procedural_voxel_chunk.hpp pcg_world.hpp voxel_mesher.hpp voxel_mesh_vertices.hpp voxel_mesh_indices.hpp world_runtime.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ procedural_voxel_chunk.cpp
-$(INTDIR)/mineplus.elf: $(INTDIR)/main.o $(INTDIR)/pcg_world.o $(INTDIR)/chunk_generator.o $(INTDIR)/chunk_cache.o $(INTDIR)/save_codec.o $(INTDIR)/world_runtime.o $(INTDIR)/voxel_mesher.o $(INTDIR)/material_atlas.o $(INTDIR)/procedural_material_atlas.o $(INTDIR)/voxel_face_uv.o $(INTDIR)/voxel_mesh_vertices.o $(INTDIR)/voxel_mesh_indices.o $(INTDIR)/voxel_gpu_upload.o $(INTDIR)/dungeon_graph.o $(INTDIR)/dungeon_voxel_builder.o $(INTDIR)/procedural_voxel_chunk.o $(INTDIR)/dungeon_loot.o $(INTDIR)/equipment.o $(INTDIR)/crafting.o $(INTDIR)/inventory_catalog.o $(INTDIR)/boss_combat.o $(INTDIR)/surface_ecology.o $(INTDIR)/surface_settlements.o $(INTDIR)/surface_npcs.o $(INTDIR)/surface_trade.o $(INTDIR)/surface_quests.o $(INTDIR)/surface_events.o
+$(INTDIR)/mineplus.elf: $(INTDIR)/main.o $(INTDIR)/pcg_world.o $(INTDIR)/chunk_generator.o $(INTDIR)/chunk_cache.o $(INTDIR)/save_codec.o $(INTDIR)/world_runtime.o $(INTDIR)/voxel_mesher.o $(INTDIR)/material_atlas.o $(INTDIR)/procedural_material_atlas.o $(INTDIR)/voxel_face_uv.o $(INTDIR)/voxel_mesh_vertices.o $(INTDIR)/voxel_mesh_indices.o $(INTDIR)/voxel_gpu_upload.o $(INTDIR)/dungeon_graph.o $(INTDIR)/dungeon_voxel_builder.o $(INTDIR)/procedural_voxel_chunk.o $(INTDIR)/dungeon_loot.o $(INTDIR)/equipment.o $(INTDIR)/crafting.o $(INTDIR)/inventory_catalog.o $(INTDIR)/inventory_stacks.o $(INTDIR)/boss_combat.o $(INTDIR)/surface_ecology.o $(INTDIR)/surface_settlements.o $(INTDIR)/surface_npcs.o $(INTDIR)/surface_trade.o $(INTDIR)/surface_quests.o $(INTDIR)/surface_events.o
 	$(LD) $^ -o $@ $(LDFLAGS)
 eboot.bin: $(INTDIR)/mineplus.elf
 	$(TOOLCHAIN)/bin/linux/create-fself -in=$< -out=$(INTDIR)/mineplus.oelf --eboot "$@" --paid 0x3800000000000011
