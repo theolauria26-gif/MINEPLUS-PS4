@@ -6,19 +6,38 @@
 
 namespace mineplus {
 
+// A stack carries its item identity as well as its quantity. Without item_id,
+// splitting into an empty slot would lose the item's type and merging unlike
+// items would silently corrupt the inventory.
+struct InventoryStack {
+    std::uint16_t item_id = 0; // zero means empty
+    std::uint32_t count = 0;
+
+    bool operator==(const InventoryStack& other) const {
+        return item_id == other.item_id && count == other.count;
+    }
+    bool operator!=(const InventoryStack& other) const {
+        return !(*this == other);
+    }
+};
+
 class InventoryStacks {
 public:
     static constexpr std::size_t slot_count = 31;
     static constexpr std::uint32_t stack_limit = 9999;
-    using Slots = std::array<std::int32_t, slot_count>;
+    using Slots = std::array<InventoryStack, slot_count>;
 
-    // Slots are indexed exactly like the native save/inventory (1..30).
+    // Slots are indexed exactly like the native inventory (1..30).
     // Slot zero is reserved and must remain empty.
     static bool valid(const Slots& slots);
+    // Transfer up to requested items. The destination must be empty or hold
+    // the same item; its identity is copied when it was empty.
     static bool transfer(Slots& slots, std::size_t from, std::size_t to,
                          std::uint32_t requested);
+    // Split amount into an empty destination, preserving item identity.
     static bool split(Slots& slots, std::size_t from, std::size_t empty_to,
                       std::uint32_t amount);
+    // Remove amount; an emptied slot is reset to the canonical empty value.
     static bool discard(Slots& slots, std::size_t index, std::uint32_t amount);
 };
 
