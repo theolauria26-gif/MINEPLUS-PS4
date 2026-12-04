@@ -5,27 +5,33 @@
 
 using namespace mineplus;
 
+static void expect_stack(const InventoryStacks::Slots& slots, std::size_t index,
+                         std::uint16_t item_id, std::uint32_t count) {
+    assert(slots[index].item_id == item_id);
+    assert(slots[index].count == count);
+}
+
 int main() {
     InventoryStacks::Slots slots{};
     slots[1] = InventoryStack{7, 20};
     slots[2] = InventoryStack{7, 15};
 
     assert(InventoryStacks::transfer(slots, 1, 2, 5));
-    assert(slots[1] == InventoryStack{7, 15});
-    assert(slots[2] == InventoryStack{7, 20});
+    expect_stack(slots, 1, 7, 15);
+    expect_stack(slots, 2, 7, 20);
 
     assert(InventoryStacks::split(slots, 1, 3, 6));
-    assert(slots[1] == InventoryStack{7, 9});
-    assert(slots[3] == InventoryStack{7, 6});
+    expect_stack(slots, 1, 7, 9);
+    expect_stack(slots, 3, 7, 6);
 
     assert(InventoryStacks::discard(slots, 3, 2));
-    assert(slots[3] == InventoryStack{7, 4});
+    expect_stack(slots, 3, 7, 4);
 
     const auto before = slots;
     assert(InventoryStacks::transfer(slots, 1, 2, 9999));
     assert(slots[1] == InventoryStack{});
-    assert(slots[2] == InventoryStack{7, 29});
-    assert(slots[3] == InventoryStack{7, 4});
+    expect_stack(slots, 2, 7, 29);
+    expect_stack(slots, 3, 7, 4);
 
     slots = before;
     assert(!InventoryStacks::split(slots, 1, 2, 2));
@@ -35,8 +41,8 @@ int main() {
 
     // Empty destinations inherit the source item identity.
     assert(InventoryStacks::transfer(slots, 3, 4, 2));
-    assert(slots[4] == InventoryStack{7, 2});
-    assert(slots[3] == InventoryStack{7, 2});
+    expect_stack(slots, 4, 7, 2);
+    expect_stack(slots, 3, 7, 2);
 
     // A destination holding a different item must never be merged.
     auto mixed = InventoryStacks::Slots{};
@@ -63,7 +69,7 @@ int main() {
     assert(!InventoryStacks::discard(invalid, 1, 1));
 
     invalid = slots;
-    invalid[5] = InventoryStack{0, 1}; // non-empty stack without identity
+    invalid[5] = InventoryStack{0, 1};
     assert(!InventoryStacks::valid(invalid));
     assert(!InventoryStacks::transfer(invalid, 1, 2, 1));
 
@@ -72,7 +78,7 @@ int main() {
     assert(!InventoryStacks::valid(invalid));
 
     invalid = slots;
-    invalid[5] = InventoryStack{7, 0}; // empty stack with a stale identity
+    invalid[5] = InventoryStack{7, 0};
     assert(!InventoryStacks::valid(invalid));
 
     std::cout << "Native inventory stack identity tests passed\n";
