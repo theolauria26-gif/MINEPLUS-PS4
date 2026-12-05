@@ -81,5 +81,26 @@ int main() {
     invalid[5] = InventoryStack{7, 0};
     assert(!InventoryStacks::valid(invalid));
 
+    // Deterministic conservation sweep: successful moves preserve the total
+    // count and item identity across all occupied slots.
+    for (std::uint16_t item = 1; item <= 12; ++item) {
+        InventoryStacks::Slots sweep{};
+        sweep[1] = InventoryStack{item, 100};
+        sweep[2] = InventoryStack{item, 50};
+        const std::uint32_t total_before =
+            sweep[1].count + sweep[2].count;
+        assert(InventoryStacks::transfer(sweep, 1, 3, 37));
+        assert(InventoryStacks::split(sweep, 2, 4, 11));
+        const std::uint32_t total_after =
+            sweep[1].count + sweep[2].count +
+            sweep[3].count + sweep[4].count;
+        assert(total_after == total_before);
+        assert(InventoryStacks::valid(sweep));
+        for (std::size_t slot = 1; slot < sweep.size(); ++slot) {
+            if (sweep[slot].count != 0)
+                assert(sweep[slot].item_id == item);
+        }
+    }
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
