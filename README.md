@@ -276,3 +276,10 @@ Este módulo é uma base testada para a próxima integração com os comandos da
 A revisão das operações de dividir/transferir encontrou uma limitação estrutural: a implementação anterior guardava somente quantidades. Isso não era suficiente para mover itens com segurança, pois dividir uma pilha para um espaço vazio perdia o tipo do item e transferir para uma pilha ocupada podia misturar materiais diferentes. O módulo `InventoryStacks` agora usa `InventoryStack { item_id, count }`; slots vazios precisam ter ambos os campos zerados, slots ocupados precisam de identidade não-zero e contagem entre 1 e 9.999. Transferências só mesclam o mesmo `item_id`, destinos vazios herdam a identidade, divisões preservam o tipo e descarte zera a identidade quando a pilha esvazia. A suíte cobre explicitamente a tentativa de mesclar IDs diferentes e estados inconsistentes.
 
 **Limite de integração:** o módulo de pilhas continua isolado e não foi conectado ao array legado de contadores nem ao codec de save versão 12. Não se deve afirmar que dividir/transferir/descartar já está disponível na interface do jogo ou persistido. A integração exige migrar o modelo de inventário e o formato de save de forma coordenada, com compatibilidade de leitura dos saves existentes.
+
+
+### Verificação de conservação das pilhas (05/12/2026)
+
+A suíte nativa de `InventoryStacks` ganhou uma varredura determinística para 12 IDs de item. Em cada caso, o teste transfere parte de uma pilha para um slot vazio, divide outra pilha e confere que a soma total permanece constante, que todos os slots ocupados preservam o mesmo `item_id` e que o estado final continua válido. Isso complementa os casos de borda existentes (mistura de IDs, destino cheio, slot reservado e inventário inconsistente), sem mudar a API ou o save legado.
+
+O teste foi adicionado em `ps4/native/tests/inventory_stacks_tests.cpp` no commit `85e022c3`. A alteração foi publicada, mas **não foi compilada nem executada neste ambiente nesta rodada**; aguarda a pipeline nativa. O módulo continua isolado do inventário legado e não deve ser tratado como recurso já disponível na interface ou persistido no save versão 12.
