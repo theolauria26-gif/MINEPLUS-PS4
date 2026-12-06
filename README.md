@@ -283,3 +283,10 @@ A revisão das operações de dividir/transferir encontrou uma limitação estru
 A suíte nativa de `InventoryStacks` ganhou uma varredura determinística para 12 IDs de item. Em cada caso, o teste transfere parte de uma pilha para um slot vazio, divide outra pilha e confere que a soma total permanece constante, que todos os slots ocupados preservam o mesmo `item_id` e que o estado final continua válido. Isso complementa os casos de borda existentes (mistura de IDs, destino cheio, slot reservado e inventário inconsistente), sem mudar a API ou o save legado.
 
 O teste foi adicionado em `ps4/native/tests/inventory_stacks_tests.cpp` no commit `85e022c3`. A alteração foi publicada, mas **não foi compilada nem executada neste ambiente nesta rodada**; aguarda a pipeline nativa. O módulo continua isolado do inventário legado e não deve ser tratado como recurso já disponível na interface ou persistido no save versão 12.
+
+
+### Adaptador de inventário legado (06/12/2026)
+
+O módulo nativo isolado `InventoryStacks` agora reserva o slot zero e oferece 31 slots identificados (1..31), suficientes para representar sem deslocamento os 31 contadores do inventário legado. `from_legacy_counts` converte cada contador não-zero em uma pilha com ID estável (índice legado + 1); `to_legacy_counts` agrega pilhas divididas do mesmo item e rejeita totais acima de 9.999, IDs fora da faixa e estruturas inválidas. Ambas as operações usam candidato temporário e só substituem a saída quando toda a conversão é válida.
+
+Os testes cobrem o primeiro e o último contador, round-trip dos 31 contadores, preservação após dividir uma pilha, rejeição de contagem acima do limite e falha sem alteração da saída. **Este adaptador ainda não foi ligado ao `stock`/codec do loop principal**: o save nativo versão 12 permanece inalterado até que a migração seja integrada e validada de ponta a ponta. O teste isolado precisa passar no CI antes de considerar a adaptação concluída.
