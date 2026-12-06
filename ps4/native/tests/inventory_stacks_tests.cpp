@@ -102,5 +102,34 @@ int main() {
         }
     }
 
+    // Legacy save adapter round-trips all 31 counters without losing
+    // the first or last entry. Splitting keeps one legacy material identity.
+    InventoryStacks::LegacyCounts legacy{};
+    legacy[0] = 64;
+    legacy[14] = 32;
+    legacy[30] = 9;
+    InventoryStacks::Slots converted{};
+    assert(InventoryStacks::from_legacy_counts(legacy, converted));
+    expect_stack(converted, 1, 1, 64);
+    expect_stack(converted, 15, 15, 32);
+    expect_stack(converted, 31, 31, 9);
+    assert(InventoryStacks::split(converted, 15, 2, 12));
+    InventoryStacks::LegacyCounts round_trip{};
+    assert(InventoryStacks::to_legacy_counts(converted, round_trip));
+    assert(round_trip == legacy);
+
+    auto invalid_legacy = legacy;
+    invalid_legacy[7] = InventoryStacks::stack_limit + 1;
+    const auto converted_before = converted;
+    assert(!InventoryStacks::from_legacy_counts(invalid_legacy, converted));
+    assert(converted == converted_before);
+
+    auto duplicate_overflow = InventoryStacks::Slots{};
+    duplicate_overflow[1] = InventoryStack{4, 6000};
+    duplicate_overflow[2] = InventoryStack{4, 5000};
+    const auto round_trip_before = round_trip;
+    assert(!InventoryStacks::to_legacy_counts(duplicate_overflow, round_trip));
+    assert(round_trip == round_trip_before);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
