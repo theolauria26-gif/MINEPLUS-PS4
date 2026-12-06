@@ -2,6 +2,33 @@
 
 namespace mineplus {
 
+bool InventoryStacks::from_legacy_counts(const LegacyCounts& counts, Slots& slots) {
+    Slots candidate{};
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+        if (counts[i] > stack_limit) return false;
+        if (counts[i] != 0) {
+            candidate[i + 1] = InventoryStack{
+                static_cast<std::uint16_t>(i + 1), counts[i]};
+        }
+    }
+    slots = candidate;
+    return true;
+}
+
+bool InventoryStacks::to_legacy_counts(const Slots& slots, LegacyCounts& counts) {
+    if (!valid(slots)) return false;
+    LegacyCounts candidate{};
+    for (std::size_t i = 1; i < slots.size(); ++i) {
+        if (slots[i].count == 0) continue;
+        const std::size_t legacy_index = static_cast<std::size_t>(slots[i].item_id - 1);
+        if (legacy_index >= candidate.size()) return false;
+        if (candidate[legacy_index] != 0) return false;
+        candidate[legacy_index] = slots[i].count;
+    }
+    counts = candidate;
+    return true;
+}
+
 bool InventoryStacks::valid(const Slots& slots) {
     if (slots[0] != InventoryStack{}) return false;
     for (std::size_t i = 1; i < slots.size(); ++i) {
