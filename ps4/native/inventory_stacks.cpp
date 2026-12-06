@@ -22,8 +22,8 @@ bool InventoryStacks::to_legacy_counts(const Slots& slots, LegacyCounts& counts)
         if (slots[i].count == 0) continue;
         const std::size_t legacy_index = static_cast<std::size_t>(slots[i].item_id - 1);
         if (legacy_index >= candidate.size()) return false;
-        if (candidate[legacy_index] != 0) return false;
-        candidate[legacy_index] = slots[i].count;
+        if (slots[i].count > stack_limit - candidate[legacy_index]) return false;
+        candidate[legacy_index] += slots[i].count;
     }
     counts = candidate;
     return true;
