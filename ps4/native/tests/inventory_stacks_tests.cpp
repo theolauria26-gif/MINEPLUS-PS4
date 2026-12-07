@@ -39,12 +39,10 @@ int main() {
     assert(!InventoryStacks::discard(slots, 3, 5));
     assert(slots == before);
 
-    // Empty destinations inherit the source item identity.
     assert(InventoryStacks::transfer(slots, 3, 4, 2));
     expect_stack(slots, 4, 7, 2);
     expect_stack(slots, 3, 7, 2);
 
-    // A destination holding a different item must never be merged.
     auto mixed = InventoryStacks::Slots{};
     mixed[1] = InventoryStack{7, 10};
     mixed[2] = InventoryStack{8, 4};
@@ -81,8 +79,17 @@ int main() {
     invalid[5] = InventoryStack{7, 0};
     assert(!InventoryStacks::valid(invalid));
 
-    // Deterministic conservation sweep: successful moves preserve the total
-    // count and item identity across all occupied slots.
+    // The native adapter currently supports exactly the 31 legacy item IDs.
+    invalid = slots;
+    invalid[5] = InventoryStack{
+        static_cast<std::uint16_t>(InventoryStacks::max_item_id + 1), 1};
+    assert(!InventoryStacks::valid(invalid));
+    const auto out_of_range_before = invalid;
+    assert(!InventoryStacks::transfer(invalid, 1, 2, 1));
+    assert(invalid == out_of_range_before);
+    assert(!InventoryStacks::discard(invalid, 5, 1));
+    assert(invalid == out_of_range_before);
+
     for (std::uint16_t item = 1; item <= 12; ++item) {
         InventoryStacks::Slots sweep{};
         sweep[1] = InventoryStack{item, 100};
@@ -102,8 +109,6 @@ int main() {
         }
     }
 
-    // Legacy save adapter round-trips all 31 counters without losing
-    // the first or last entry. Splitting keeps one legacy material identity.
     InventoryStacks::LegacyCounts legacy{};
     legacy[0] = 64;
     legacy[14] = 32;
