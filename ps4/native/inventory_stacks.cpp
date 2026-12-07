@@ -35,6 +35,7 @@ bool InventoryStacks::valid(const Slots& slots) {
         const auto& stack = slots[i];
         if (stack.count > stack_limit) return false;
         if ((stack.count == 0) != (stack.item_id == 0)) return false;
+        if (stack.item_id > max_item_id) return false;
     }
     return true;
 }
