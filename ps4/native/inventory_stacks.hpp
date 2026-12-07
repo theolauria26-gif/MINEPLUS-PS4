@@ -23,18 +23,20 @@ struct InventoryStack {
 
 class InventoryStacks {
 public:
-    static constexpr std::size_t slot_count = 32;
+    static constexpr std::size_t legacy_item_count = 31;
+    static constexpr std::size_t slot_count = legacy_item_count + 1;
+    static constexpr std::uint16_t max_item_id =
+        static_cast<std::uint16_t>(legacy_item_count);
     static constexpr std::uint32_t stack_limit = 9999;
     using Slots = std::array<InventoryStack, slot_count>;
-    using LegacyCounts = std::array<std::uint32_t, slot_count - 1>;
+    using LegacyCounts = std::array<std::uint32_t, legacy_item_count>;
 
     // Convert the legacy 31 counters to identified stacks (slot 1..31).
     // Item IDs are the stable legacy counter index plus one; zero stays reserved.
     static bool from_legacy_counts(const LegacyCounts& counts, Slots& slots);
     static bool to_legacy_counts(const Slots& slots, LegacyCounts& counts);
 
-    // Slots are indexed exactly like the native inventory (1..30).
-    // Slot zero is reserved and must remain empty.
+    // Slot zero is reserved; occupied slots use legacy item IDs 1..31.
     static bool valid(const Slots& slots);
     // Transfer up to requested items. The destination must be empty or hold
     // the same item; its identity is copied when it was empty.
