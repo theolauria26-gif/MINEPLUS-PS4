@@ -297,3 +297,12 @@ Os testes cobrem o primeiro e o último contador, round-trip dos 31 contadores, 
 A revisão do adaptador legado mostrou que o validador aceitava qualquer ID não-zero de 16 bits, embora a conversão de/para o inventário legado só suporte os 31 IDs estáveis (1–31). Isso permitia que um estado fosse considerado válido por transferências/divisões e só falhasse mais tarde ao serializar para o formato legado. `InventoryStacks` agora declara explicitamente `legacy_item_count`, `max_item_id` e o número de slots; `valid()` rejeita IDs fora do domínio suportado antes de qualquer operação mutável. A suíte inclui ID 32 e verifica que transferir/descartar sobre um inventário inválido não altera seus dados.
 
 Esta é uma restrição deliberada do adaptador atual, não uma afirmação de que todos os IDs futuros do jogo já estejam mapeados. Para adicionar novos tipos, o catálogo e a migração deverão ser ampliados juntos. Os commits desta rodada atualizam o header, a implementação e os testes. A aprovação de compilação/CI ainda depende da execução do workflow após o push; nenhum Godot, APK ou PKG foi executado/gerado nesta alteração.
+
+
+## Transferência parcial de pilhas nativas (08/12/2026)
+
+O módulo `ps4/native/inventory_stacks.cpp` agora preenche a capacidade disponível do destino ao transferir itens. A quantidade movida é o menor valor entre o pedido, o estoque de origem e o espaço restante no destino. Assim, uma pilha de destino com 9.990/9.999 itens recebe nove itens de uma origem maior, em vez de rejeitar toda a operação. Uma transferência sem capacidade continua sendo recusada sem modificar os slots. Materiais diferentes nunca são combinados e a identidade do item é copiada quando o destino estava vazio.
+
+`ps4/native/tests/inventory_stacks_tests.cpp` ganhou um caso para destino quase cheio e outro para confirmar que uma segunda transferência, após o destino atingir 9.999, falha sem mutação. O contrato está documentado em `inventory_stacks.hpp`.
+
+**Limite atual:** o módulo de pilhas permanece isolado do inventário de 31 contadores usado por `main.cpp`. Esta mudança não altera o save nativo versão 12, não migra mundos e ainda não conecta ações de arrastar/dividir/descartar à interface. A suíte C++ específica e a pipeline PS4 precisam executar no GitHub Actions antes de considerar esta alteração validada; não foi feita build Godot, Android ou PKG nesta etapa.
