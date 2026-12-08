@@ -61,6 +61,17 @@ int main() {
     assert(!InventoryStacks::transfer(full, 1, 2, 1));
     assert(full == full_before);
 
+    // A nearly-full matching destination accepts only the amount that fits.
+    auto partial = InventoryStacks::Slots{};
+    partial[1] = InventoryStack{9, 80};
+    partial[2] = InventoryStack{9, InventoryStacks::stack_limit - 9};
+    assert(InventoryStacks::transfer(partial, 1, 2, 20));
+    expect_stack(partial, 1, 9, 71);
+    expect_stack(partial, 2, 9, InventoryStacks::stack_limit);
+    const auto partial_full = partial;
+    assert(!InventoryStacks::transfer(partial, 1, 2, 20));
+    assert(partial == partial_full);
+
     auto invalid = slots;
     invalid[0] = InventoryStack{1, 1};
     assert(!InventoryStacks::valid(invalid));
