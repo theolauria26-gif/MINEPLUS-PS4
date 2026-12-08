@@ -38,8 +38,8 @@ public:
 
     // Slot zero is reserved; occupied slots use legacy item IDs 1..31.
     static bool valid(const Slots& slots);
-    // Transfer up to requested items. The destination must be empty or hold
-    // the same item; its identity is copied when it was empty.
+    // Transfer as many requested items as fit, bounded by source count and
+    // destination capacity. The destination must be empty or hold the same item.
     static bool transfer(Slots& slots, std::size_t from, std::size_t to,
                          std::uint32_t requested);
     // Split amount into an empty destination, preserving item identity.
