@@ -1,5 +1,7 @@
 #include "inventory_stacks.hpp"
 
+#include <algorithm>
+
 namespace mineplus {
 
 bool InventoryStacks::from_legacy_counts(const LegacyCounts& counts, Slots& slots) {
@@ -50,8 +52,10 @@ bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
     const auto target = slots[to];
     if (target.count != 0 && target.item_id != source.item_id) return false;
 
-    const std::uint32_t moved = requested < source.count ? requested : source.count;
-    if (moved > stack_limit - target.count) return false;
+    const std::uint32_t capacity = stack_limit - target.count;
+    const std::uint32_t moved = std::min(requested,
+        std::min(source.count, capacity));
+    if (moved == 0) return false;
 
     slots[from].count -= moved;
     if (slots[from].count == 0) slots[from] = InventoryStack{};
