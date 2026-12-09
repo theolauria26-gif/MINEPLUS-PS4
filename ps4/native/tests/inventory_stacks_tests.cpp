@@ -61,7 +61,6 @@ int main() {
     assert(!InventoryStacks::transfer(full, 1, 2, 1));
     assert(full == full_before);
 
-    // A nearly-full matching destination accepts only the amount that fits.
     auto partial = InventoryStacks::Slots{};
     partial[1] = InventoryStack{9, 80};
     partial[2] = InventoryStack{9, InventoryStacks::stack_limit - 9};
@@ -90,7 +89,6 @@ int main() {
     invalid[5] = InventoryStack{7, 0};
     assert(!InventoryStacks::valid(invalid));
 
-    // The native adapter currently supports exactly the 31 legacy item IDs.
     invalid = slots;
     invalid[5] = InventoryStack{
         static_cast<std::uint16_t>(InventoryStacks::max_item_id + 1), 1};
@@ -143,6 +141,10 @@ int main() {
     auto duplicate_overflow = InventoryStacks::Slots{};
     duplicate_overflow[1] = InventoryStack{4, 6000};
     duplicate_overflow[2] = InventoryStack{4, 5000};
+    assert(!InventoryStacks::valid(duplicate_overflow));
+    const auto duplicate_before = duplicate_overflow;
+    assert(!InventoryStacks::transfer(duplicate_overflow, 1, 3, 1));
+    assert(duplicate_overflow == duplicate_before);
     const auto round_trip_before = round_trip;
     assert(!InventoryStacks::to_legacy_counts(duplicate_overflow, round_trip));
     assert(round_trip == round_trip_before);
