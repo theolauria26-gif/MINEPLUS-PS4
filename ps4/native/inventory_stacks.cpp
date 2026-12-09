@@ -1,6 +1,7 @@
 #include "inventory_stacks.hpp"
 
 #include <algorithm>
+#include <array>
 
 namespace mineplus {
 
@@ -24,7 +25,6 @@ bool InventoryStacks::to_legacy_counts(const Slots& slots, LegacyCounts& counts)
         if (slots[i].count == 0) continue;
         const std::size_t legacy_index = static_cast<std::size_t>(slots[i].item_id - 1);
         if (legacy_index >= candidate.size()) return false;
-        if (slots[i].count > stack_limit - candidate[legacy_index]) return false;
         candidate[legacy_index] += slots[i].count;
     }
     counts = candidate;
@@ -33,11 +33,20 @@ bool InventoryStacks::to_legacy_counts(const Slots& slots, LegacyCounts& counts)
 
 bool InventoryStacks::valid(const Slots& slots) {
     if (slots[0] != InventoryStack{}) return false;
+
+    // The legacy save stores one bounded counter per item. Splitting may create
+    // multiple slots for one ID, but their aggregate must remain representable.
+    std::array<std::uint32_t, legacy_item_count + 1> totals{};
     for (std::size_t i = 1; i < slots.size(); ++i) {
         const auto& stack = slots[i];
         if (stack.count > stack_limit) return false;
         if ((stack.count == 0) != (stack.item_id == 0)) return false;
         if (stack.item_id > max_item_id) return false;
+        if (stack.count != 0) {
+            const std::size_t id = stack.item_id;
+            if (stack.count > stack_limit - totals[id]) return false;
+            totals[id] += stack.count;
+        }
     }
     return true;
 }
