@@ -306,3 +306,8 @@ O módulo `ps4/native/inventory_stacks.cpp` agora preenche a capacidade disponí
 `ps4/native/tests/inventory_stacks_tests.cpp` ganhou um caso para destino quase cheio e outro para confirmar que uma segunda transferência, após o destino atingir 9.999, falha sem mutação. O contrato está documentado em `inventory_stacks.hpp`.
 
 **Limite atual:** o módulo de pilhas permanece isolado do inventário de 31 contadores usado por `main.cpp`. Esta mudança não altera o save nativo versão 12, não migra mundos e ainda não conecta ações de arrastar/dividir/descartar à interface. A suíte C++ específica e a pipeline PS4 precisam executar no GitHub Actions antes de considerar esta alteração validada; não foi feita build Godot, Android ou PKG nesta etapa.
+
+
+### Cobertura adicional de IDs do inventário nativo (10/12/2026)
+
+A suíte `ps4/native/tests/inventory_stacks_tests.cpp` agora percorre todo o domínio legado de IDs (1 a 31) em um round-trip individual: conversão para pilhas identificadas, divisão, transferência parcial de volta, descarte e conversão para os contadores antigos. A expectativa verifica a quantidade final exata para cada ID, incluindo os limites inferior e superior do catálogo. Esta alteração amplia a cobertura automatizada; não representa, por si só, uma execução local ou aprovação de CI. O cliente nativo ainda mantém os contadores legados em `main.cpp`; o adaptador de pilhas não está integrado ao loop de jogo nem ao save versão 12.
