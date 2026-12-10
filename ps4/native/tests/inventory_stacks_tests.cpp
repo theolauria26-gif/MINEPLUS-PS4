@@ -149,5 +149,24 @@ int main() {
     assert(!InventoryStacks::to_legacy_counts(duplicate_overflow, round_trip));
     assert(round_trip == round_trip_before);
 
+    // Exercise every legacy item ID through conversion, split, transfer,
+    // discard and round-trip. This guards the first and last IDs as well as
+    // the middle of the supported domain.
+    for (std::uint16_t item = 1; item <= InventoryStacks::max_item_id; ++item) {
+        InventoryStacks::LegacyCounts source_counts{};
+        source_counts[item - 1] = 100u + item;
+        InventoryStacks::Slots round_trip_slots{};
+        assert(InventoryStacks::from_legacy_counts(source_counts, round_trip_slots));
+        const std::size_t spare = item == InventoryStacks::max_item_id ? 1u : 31u;
+        assert(InventoryStacks::split(round_trip_slots, item, spare, 25));
+        assert(InventoryStacks::transfer(round_trip_slots, spare, item, 10));
+        assert(InventoryStacks::discard(round_trip_slots, spare, 5));
+        InventoryStacks::LegacyCounts actual_counts{};
+        assert(InventoryStacks::to_legacy_counts(round_trip_slots, actual_counts));
+        auto expected_counts = source_counts;
+        expected_counts[item - 1] -= 5;
+        assert(actual_counts == expected_counts);
+    }
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
