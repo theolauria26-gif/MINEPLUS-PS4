@@ -311,3 +311,8 @@ O módulo `ps4/native/inventory_stacks.cpp` agora preenche a capacidade disponí
 ### Cobertura adicional de IDs do inventário nativo (10/12/2026)
 
 A suíte `ps4/native/tests/inventory_stacks_tests.cpp` agora percorre todo o domínio legado de IDs (1 a 31) em um round-trip individual: conversão para pilhas identificadas, divisão, transferência parcial de volta, descarte e conversão para os contadores antigos. A expectativa verifica a quantidade final exata para cada ID, incluindo os limites inferior e superior do catálogo. Esta alteração amplia a cobertura automatizada; não representa, por si só, uma execução local ou aprovação de CI. O cliente nativo ainda mantém os contadores legados em `main.cpp`; o adaptador de pilhas não está integrado ao loop de jogo nem ao save versão 12.
+
+
+### Limite agregado do inventário nativo
+
+A suíte C++ do módulo `InventoryStacks` também cobre o limite exato de 9.999 unidades por material distribuídas em múltiplos slots: o total no limite é aceito, pode ser convertido para os 31 contadores legados e continua válido após descartar uma unidade. Isso complementa a rejeição de totais agregados acima do limite. O teste foi adicionado ao workflow nativo; sua aprovação depende da execução do GitHub Actions após este commit.
