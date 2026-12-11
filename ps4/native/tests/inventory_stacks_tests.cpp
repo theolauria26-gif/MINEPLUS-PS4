@@ -168,5 +168,19 @@ int main() {
         assert(actual_counts == expected_counts);
     }
 
+    // The legacy codec permits exactly 9,999 units per material even when
+    // those units are distributed across several identified slots.
+    auto exact_limit = InventoryStacks::Slots{};
+    exact_limit[1] = InventoryStack{12, 5000};
+    exact_limit[2] = InventoryStack{12, 4999};
+    assert(InventoryStacks::valid(exact_limit));
+    InventoryStacks::LegacyCounts exact_counts{};
+    assert(InventoryStacks::to_legacy_counts(exact_limit, exact_counts));
+    assert(exact_counts[11] == InventoryStacks::stack_limit);
+    assert(InventoryStacks::discard(exact_limit, 2, 1));
+    assert(InventoryStacks::valid(exact_limit));
+    assert(InventoryStacks::to_legacy_counts(exact_limit, exact_counts));
+    assert(exact_counts[11] == InventoryStacks::stack_limit - 1);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
