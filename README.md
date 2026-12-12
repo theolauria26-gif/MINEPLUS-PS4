@@ -316,3 +316,8 @@ A suíte `ps4/native/tests/inventory_stacks_tests.cpp` agora percorre todo o dom
 ### Limite agregado do inventário nativo
 
 A suíte C++ do módulo `InventoryStacks` também cobre o limite exato de 9.999 unidades por material distribuídas em múltiplos slots: o total no limite é aceito, pode ser convertido para os 31 contadores legados e continua válido após descartar uma unidade. Isso complementa a rejeição de totais agregados acima do limite. O teste foi adicionado ao workflow nativo; sua aprovação depende da execução do GitHub Actions após este commit.
+
+
+### Consultas agregadas do inventário nativo (12/12/2026)
+
+O módulo `InventoryStacks` agora expõe `count_for_item` e `capacity_for_item`. As consultas percorrem todos os slots, portanto a interface pode exibir o total de um material mesmo quando ele foi dividido em várias pilhas, além de mostrar quanto ainda cabe no limite legado de 9.999 unidades. Ambas rejeitam inventários inválidos e IDs fora do intervalo 1–31 sem sobrescrever o parâmetro de saída. O teste nativo cobre IDs sem ocorrência, slots múltiplos, capacidade restante, ID zero/fora do domínio e inventário inválido. O workflow PS4 já compila e executa `inventory_stacks_tests.cpp`; a aprovação desta alteração depende da execução do workflow após o commit. Essas consultas ainda não substituem o array `stock` usado pelo loop principal e não constituem integração da interface nem migração do save versão 12.
