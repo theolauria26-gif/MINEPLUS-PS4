@@ -51,6 +51,25 @@ bool InventoryStacks::valid(const Slots& slots) {
     return true;
 }
 
+bool InventoryStacks::count_for_item(const Slots& slots, std::uint16_t item_id,
+                                      std::uint32_t& count) {
+    if (!valid(slots) || item_id == 0 || item_id > max_item_id) return false;
+    std::uint32_t total = 0;
+    for (std::size_t i = 1; i < slots.size(); ++i) {
+        if (slots[i].item_id == item_id) total += slots[i].count;
+    }
+    count = total;
+    return true;
+}
+
+bool InventoryStacks::capacity_for_item(const Slots& slots, std::uint16_t item_id,
+                                        std::uint32_t& capacity) {
+    std::uint32_t current = 0;
+    if (!count_for_item(slots, item_id, current)) return false;
+    capacity = stack_limit - current;
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 ||
