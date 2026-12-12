@@ -38,6 +38,13 @@ public:
 
     // Slot zero is reserved; occupied slots use legacy item IDs 1..31.
     static bool valid(const Slots& slots);
+    // Query the aggregate quantity across all slots for one valid item ID.
+    // Returns false for invalid inventories or IDs and leaves output untouched.
+    static bool count_for_item(const Slots& slots, std::uint16_t item_id,
+                               std::uint32_t& count);
+    // Remaining legacy-representable capacity for an item across all slots.
+    static bool capacity_for_item(const Slots& slots, std::uint16_t item_id,
+                                  std::uint32_t& capacity);
     // Transfer as many requested items as fit, bounded by source count and
     // destination capacity. The destination must be empty or hold the same item.
     static bool transfer(Slots& slots, std::size_t from, std::size_t to,
