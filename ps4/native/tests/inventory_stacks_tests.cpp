@@ -182,5 +182,26 @@ int main() {
     assert(InventoryStacks::to_legacy_counts(exact_limit, exact_counts));
     assert(exact_counts[11] == InventoryStacks::stack_limit - 1);
 
+    // Aggregate queries must include every split slot and respect invalid input.
+    auto queried = InventoryStacks::Slots{};
+    queried[1] = InventoryStack{6, 120};
+    queried[4] = InventoryStack{6, 35};
+    queried[7] = InventoryStack{9, 200};
+    std::uint32_t item_count = 777;
+    assert(InventoryStacks::count_for_item(queried, 6, item_count));
+    assert(item_count == 155);
+    std::uint32_t item_capacity = 0;
+    assert(InventoryStacks::capacity_for_item(queried, 6, item_capacity));
+    assert(item_capacity == InventoryStacks::stack_limit - 155);
+    assert(InventoryStacks::count_for_item(queried, 31, item_count));
+    assert(item_count == 0);
+    const auto count_before_invalid = item_count;
+    assert(!InventoryStacks::count_for_item(queried, 0, item_count));
+    assert(item_count == count_before_invalid);
+    assert(!InventoryStacks::capacity_for_item(queried, 32, item_capacity));
+    const auto invalid_query = InventoryStacks::Slots{InventoryStack{1, 1}};
+    assert(!InventoryStacks::count_for_item(invalid_query, 6, item_count));
+    assert(item_count == count_before_invalid);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
