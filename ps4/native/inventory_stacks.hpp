@@ -45,6 +45,9 @@ public:
     // Remaining legacy-representable capacity for an item across all slots.
     static bool capacity_for_item(const Slots& slots, std::uint16_t item_id,
                                   std::uint32_t& capacity);
+    // Add an item atomically across existing matching stacks or an empty slot.
+    // On failure (invalid ID, overflow, or no slot), the inventory is unchanged.
+    static bool store(Slots& slots, std::uint16_t item_id, std::uint32_t amount);
     // Transfer as many requested items as fit, bounded by source count and
     // destination capacity. The destination must be empty or hold the same item.
     static bool transfer(Slots& slots, std::size_t from, std::size_t to,
