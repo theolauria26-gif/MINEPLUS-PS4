@@ -70,6 +70,37 @@ bool InventoryStacks::capacity_for_item(const Slots& slots, std::uint16_t item_i
     return true;
 }
 
+bool InventoryStacks::store(Slots& slots, std::uint16_t item_id,
+                           std::uint32_t amount) {
+    if (!valid(slots) || item_id == 0 || item_id > max_item_id || amount == 0)
+        return false;
+
+    std::uint32_t current = 0;
+    if (!count_for_item(slots, item_id, current) ||
+        amount > stack_limit - current) return false;
+
+    Slots candidate = slots;
+    std::uint32_t remaining = amount;
+    for (std::size_t i = 1; i < candidate.size() && remaining != 0; ++i) {
+        if (candidate[i].item_id != item_id) continue;
+        const std::uint32_t room = stack_limit - candidate[i].count;
+        const std::uint32_t added = std::min(remaining, room);
+        candidate[i].count += added;
+        remaining -= added;
+    }
+    if (remaining != 0) {
+        for (std::size_t i = 1; i < candidate.size(); ++i) {
+            if (candidate[i] != InventoryStack{}) continue;
+            candidate[i] = InventoryStack{item_id, remaining};
+            remaining = 0;
+            break;
+        }
+    }
+    if (remaining != 0 || !valid(candidate)) return false;
+    slots = candidate;
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 ||
