@@ -321,3 +321,10 @@ A suíte C++ do módulo `InventoryStacks` também cobre o limite exato de 9.999 
 ### Consultas agregadas do inventário nativo (12/12/2026)
 
 O módulo `InventoryStacks` agora expõe `count_for_item` e `capacity_for_item`. As consultas percorrem todos os slots, portanto a interface pode exibir o total de um material mesmo quando ele foi dividido em várias pilhas, além de mostrar quanto ainda cabe no limite legado de 9.999 unidades. Ambas rejeitam inventários inválidos e IDs fora do intervalo 1–31 sem sobrescrever o parâmetro de saída. O teste nativo cobre IDs sem ocorrência, slots múltiplos, capacidade restante, ID zero/fora do domínio e inventário inválido. O workflow PS4 já compila e executa `inventory_stacks_tests.cpp`; a aprovação desta alteração depende da execução do workflow após o commit. Essas consultas ainda não substituem o array `stock` usado pelo loop principal e não constituem integração da interface nem migração do save versão 12.
+
+
+### Armazenamento atômico de coleta no inventário nativo (13/12/2026)
+
+O módulo `InventoryStacks` agora oferece `store(slots, item_id, amount)` para inserir uma coleta sem perder itens. A operação valida o inventário e o ID (1–31), calcula primeiro o total agregado do material e rejeita pedidos que ultrapassem 9.999. Em seguida, trabalha numa cópia: preenche pilhas existentes do mesmo ID e, se necessário, usa um slot vazio. A cópia só substitui o inventário original quando toda a quantidade foi acomodada e a validação final passou; ID inválido, quantidade zero, capacidade insuficiente ou falta de slot deixam o estado original intacto.
+
+`ps4/native/tests/inventory_stacks_tests.cpp` cobre coleta em múltiplas pilhas, chegada exata ao limite, recusa acima do limite sem mutação, criação de uma nova pilha para outro material e entradas inválidas. Esta API ainda é um módulo independente: não foi conectada à coleta do loop principal nem ao array `stock`, e não altera o save versão 12. Os testes foram adicionados ao código, mas precisam ser executados pelo workflow nativo; nenhuma execução Godot, Android ou PKG é reivindicada nesta alteração.
