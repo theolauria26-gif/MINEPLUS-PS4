@@ -203,5 +203,28 @@ int main() {
     assert(!InventoryStacks::count_for_item(invalid_query, 6, item_count));
     assert(item_count == count_before_invalid);
 
+    // Pickup/storage is atomic: merge into existing stacks, or create a
+    // new identified stack when the item is not present.
+    auto stored = InventoryStacks::Slots{};
+    stored[2] = InventoryStack{5, 4000};
+    stored[8] = InventoryStack{5, 2000};
+    assert(InventoryStacks::store(stored, 5, 3000));
+    std::uint32_t stored_total = 0;
+    assert(InventoryStacks::count_for_item(stored, 5, stored_total));
+    assert(stored_total == 9000);
+    assert(InventoryStacks::store(stored, 5, 999));
+    assert(InventoryStacks::count_for_item(stored, 5, stored_total));
+    assert(stored_total == InventoryStacks::stack_limit);
+    const auto stored_full = stored;
+    assert(!InventoryStacks::store(stored, 5, 1));
+    assert(stored == stored_full);
+    assert(InventoryStacks::store(stored, 31, 42));
+    expect_stack(stored, 1, 31, 42);
+    const auto stored_before_invalid = stored;
+    assert(!InventoryStacks::store(stored, 0, 1));
+    assert(stored == stored_before_invalid);
+    assert(!InventoryStacks::store(stored, 6, 0));
+    assert(stored == stored_before_invalid);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
