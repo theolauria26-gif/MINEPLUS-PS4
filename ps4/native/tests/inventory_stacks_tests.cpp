@@ -61,15 +61,27 @@ int main() {
     assert(!InventoryStacks::transfer(full, 1, 2, 1));
     assert(full == full_before);
 
+    // A valid inventory may hold at most 9,999 units per item across all
+    // slots. A request larger than the source moves only the available amount.
+    // A state whose aggregate already exceeds the limit must be rejected.
     auto partial = InventoryStacks::Slots{};
-    partial[1] = InventoryStack{9, 80};
+    partial[1] = InventoryStack{9, 9};
     partial[2] = InventoryStack{9, InventoryStacks::stack_limit - 9};
+    assert(InventoryStacks::valid(partial));
     assert(InventoryStacks::transfer(partial, 1, 2, 20));
-    expect_stack(partial, 1, 9, 71);
+    expect_stack(partial, 1, 0, 0);
     expect_stack(partial, 2, 9, InventoryStacks::stack_limit);
     const auto partial_full = partial;
     assert(!InventoryStacks::transfer(partial, 1, 2, 20));
     assert(partial == partial_full);
+
+    auto over_limit = InventoryStacks::Slots{};
+    over_limit[1] = InventoryStack{9, 80};
+    over_limit[2] = InventoryStack{9, InventoryStacks::stack_limit - 9 + 80};
+    assert(!InventoryStacks::valid(over_limit));
+    const auto over_limit_before = over_limit;
+    assert(!InventoryStacks::transfer(over_limit, 1, 2, 20));
+    assert(over_limit == over_limit_before);
 
     auto invalid = slots;
     invalid[0] = InventoryStack{1, 1};
