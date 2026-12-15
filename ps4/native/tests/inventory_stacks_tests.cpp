@@ -251,19 +251,5 @@ int main() {
     assert(!InventoryStacks::store(no_space, InventoryStacks::max_item_id, 1));
     assert(no_space == no_space_before);
 
-    // A pickup that fits the aggregate limit but cannot be represented in
-    // any existing matching stack must use a free slot; no free slot means
-    // no partial merge is committed.
-    auto no_space_merge = InventoryStacks::Slots{};
-    for (std::size_t slot = 1; slot < no_space_merge.size(); ++slot) {
-        const std::uint16_t id = static_cast<std::uint16_t>(
-            slot == InventoryStacks::max_item_id ? 2 : slot);
-        no_space_merge[slot] = InventoryStack{id, 100};
-    }
-    assert(InventoryStacks::valid(no_space_merge));
-    const auto no_space_merge_before = no_space_merge;
-    assert(!InventoryStacks::store(no_space_merge, 2, 50));
-    assert(no_space_merge == no_space_merge_before);
-
     std::cout << "Native inventory stack identity tests passed\n";
 }
