@@ -332,3 +332,8 @@ O módulo `InventoryStacks` agora oferece `store(slots, item_id, amount)` para i
 ### Correção de teste de transferência parcial (2026-12-14)
 
 A suíte nativa foi corrigida para respeitar a invariável global do inventário: a soma de todas as pilhas de um mesmo ID não pode ultrapassar 9.999. O cenário anterior tentava transferir entre pilhas cuja soma já era 10.070, portanto começava em um estado inválido e a operação deveria ser recusada. O caso válido agora usa 9 + 9.990 = 9.999 e solicita 20; a transferência move somente as 9 unidades existentes na origem. Um segundo caso confirma que o estado agregado acima do limite é rejeitado sem mutação. Esta correção é de teste/regressão e não altera a API nem o formato do save.
+
+
+### Coleta nativa sem espaço livre (15/12/2026)
+
+O teste de `InventoryStacks::store` agora cobre também a condição em que todos os 31 slots utilizáveis estão ocupados e o jogador tenta coletar um ID ainda ausente. A operação deve falhar sem sobrescrever itens existentes nem alterar qualquer slot. Esse caso complementa os testes de mesclagem, limite agregado de 9.999 e rejeição de quantidades inválidas. A cobertura é executada pelo workflow nativo; esta alteração não conecta ainda o módulo de pilhas ao loop de coleta em `main.cpp` e não altera o save versão 12.
