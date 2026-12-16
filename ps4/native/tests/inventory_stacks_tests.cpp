@@ -251,5 +251,34 @@ int main() {
     assert(!InventoryStacks::store(no_space, InventoryStacks::max_item_id, 1));
     assert(no_space == no_space_before);
 
+    // Compaction keeps each item's first occupied slot and merges later duplicates.
+    auto fragmented = InventoryStacks::Slots{};
+    fragmented[2] = InventoryStack{3, 120};
+    fragmented[5] = InventoryStack{8, 40};
+    fragmented[9] = InventoryStack{3, 80};
+    fragmented[12] = InventoryStack{8, 60};
+    fragmented[20] = InventoryStack{1, 7};
+    assert(InventoryStacks::compact(fragmented));
+    expect_stack(fragmented, 2, 3, 200);
+    expect_stack(fragmented, 5, 8, 100);
+    expect_stack(fragmented, 9, 0, 0);
+    expect_stack(fragmented, 12, 0, 0);
+    expect_stack(fragmented, 20, 1, 7);
+    assert(InventoryStacks::valid(fragmented));
+    InventoryStacks::LegacyCounts compacted_counts{};
+    assert(InventoryStacks::to_legacy_counts(fragmented, compacted_counts));
+    assert(compacted_counts[2] == 200);
+    assert(compacted_counts[7] == 100);
+    assert(compacted_counts[0] == 7);
+    const auto compacted_once = fragmented;
+    assert(InventoryStacks::compact(fragmented));
+    assert(fragmented == compacted_once);
+
+    auto corrupt_for_compaction = fragmented;
+    corrupt_for_compaction[0] = InventoryStack{1, 1};
+    const auto corrupt_before = corrupt_for_compaction;
+    assert(!InventoryStacks::compact(corrupt_for_compaction));
+    assert(corrupt_for_compaction == corrupt_before);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
