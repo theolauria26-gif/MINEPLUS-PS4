@@ -337,3 +337,10 @@ A suíte nativa foi corrigida para respeitar a invariável global do inventário
 ### Coleta nativa sem espaço livre (15/12/2026)
 
 O teste de `InventoryStacks::store` agora cobre também a condição em que todos os 31 slots utilizáveis estão ocupados e o jogador tenta coletar um ID ainda ausente. A operação deve falhar sem sobrescrever itens existentes nem alterar qualquer slot. Esse caso complementa os testes de mesclagem, limite agregado de 9.999 e rejeição de quantidades inválidas. A cobertura é executada pelo workflow nativo; esta alteração não conecta ainda o módulo de pilhas ao loop de coleta em `main.cpp` e não altera o save versão 12.
+
+
+### Compactação determinística de pilhas nativas (16/12/2026)
+
+O módulo `InventoryStacks` agora expõe `compact(slots)`: consolida pilhas repetidas do mesmo ID no primeiro slot ocupado daquele item, mantendo a posição da primeira ocorrência, a quantidade total e os slots de outros materiais. A função valida o inventário antes de operar, monta o resultado em uma cópia e só substitui a origem depois da validação final. Inventários inválidos são rejeitados sem mutação; executar a compactação duas vezes produz o mesmo estado. A suíte nativa cobre dois IDs fragmentados em vários slots, preservação de outro material, round-trip para os contadores legados, idempotência e rejeição de slot reservado corrompido.
+
+Esta é uma operação de organização disponível no módulo, não uma interface já ligada ao cliente: `main.cpp` ainda usa `stock` e o save nativo versão 12. O workflow nativo deve confirmar os testes e a recompilação EBOOT/PKG após os commits. Não houve execução local de Godot nesta alteração.
