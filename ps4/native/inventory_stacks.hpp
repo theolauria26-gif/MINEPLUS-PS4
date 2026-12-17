@@ -30,6 +30,10 @@ public:
     static bool count_for_item(const Slots& slots, std::uint16_t item_id, std::uint32_t& count);
     static bool capacity_for_item(const Slots& slots, std::uint16_t item_id, std::uint32_t& capacity);
     static bool store(Slots& slots, std::uint16_t item_id, std::uint32_t amount);
+    // Consume an exact aggregate amount from matching stacks in slot order.
+    // Returns false without mutation when the inventory or request is invalid
+    // or the total quantity is insufficient.
+    static bool consume(Slots& slots, std::uint16_t item_id, std::uint32_t amount);
     static bool transfer(Slots& slots, std::size_t from, std::size_t to, std::uint32_t requested);
     static bool split(Slots& slots, std::size_t from, std::size_t empty_to, std::uint32_t amount);
     static bool discard(Slots& slots, std::size_t index, std::uint32_t amount);
