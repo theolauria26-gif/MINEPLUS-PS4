@@ -344,3 +344,11 @@ O teste de `InventoryStacks::store` agora cobre também a condição em que todo
 O módulo `InventoryStacks` agora expõe `compact(slots)`: consolida pilhas repetidas do mesmo ID no primeiro slot ocupado daquele item, mantendo a posição da primeira ocorrência, a quantidade total e os slots de outros materiais. A função valida o inventário antes de operar, monta o resultado em uma cópia e só substitui a origem depois da validação final. Inventários inválidos são rejeitados sem mutação; executar a compactação duas vezes produz o mesmo estado. A suíte nativa cobre dois IDs fragmentados em vários slots, preservação de outro material, round-trip para os contadores legados, idempotência e rejeição de slot reservado corrompido.
 
 Esta é uma operação de organização disponível no módulo, não uma interface já ligada ao cliente: `main.cpp` ainda usa `stock` e o save nativo versão 12. O workflow nativo deve confirmar os testes e a recompilação EBOOT/PKG após os commits. Não houve execução local de Godot nesta alteração.
+
+
+
+### Consumo atômico de recursos entre pilhas (17/12/2026)
+
+O módulo nativo `InventoryStacks` agora oferece `consume(slots, item_id, amount)` para remover uma quantidade exata de um material mesmo quando ele está dividido em vários slots. A operação verifica primeiro a validade do inventário, o ID (1–31), a quantidade solicitada e o total agregado disponível. Depois consome em ordem crescente de slot numa cópia temporária; pilhas que chegam a zero são limpas e o estado só é aplicado quando toda a quantidade foi removida. Pedido acima do estoque, quantidade zero, ID inválido ou inventário inconsistente falham sem mutação.
+
+A suíte cobre consumo que atravessa duas pilhas, preservação de outros materiais, limpeza do slot esvaziado, total restante e falhas atômicas por estoque insuficiente e entradas inválidas. Essa API prepara a futura integração de custos de fabricação ao inventário identificado, mas **ainda não substitui o array `stock` nem foi ligada às nove receitas do cliente em `main.cpp`**. O save nativo versão 12 permanece inalterado. O workflow PS4 executa o teste de pilhas com Clang C++17; sua aprovação e a geração de um novo EBOOT/PKG dependem da execução após estes commits. Nenhuma build Godot ou Android foi executada nesta etapa.
