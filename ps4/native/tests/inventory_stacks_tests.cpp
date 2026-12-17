@@ -251,6 +251,33 @@ int main() {
     assert(!InventoryStacks::store(no_space, InventoryStacks::max_item_id, 1));
     assert(no_space == no_space_before);
 
+    // Exact consumption spans matching stacks in slot order and is atomic.
+    auto consumed = InventoryStacks::Slots{};
+    consumed[2] = InventoryStack{14, 30};
+    consumed[6] = InventoryStack{14, 45};
+    consumed[9] = InventoryStack{3, 12};
+    assert(InventoryStacks::consume(consumed, 14, 50));
+    expect_stack(consumed, 2, 0, 0);
+    expect_stack(consumed, 6, 14, 25);
+    expect_stack(consumed, 9, 3, 12);
+    std::uint32_t consumed_total = 0;
+    assert(InventoryStacks::count_for_item(consumed, 14, consumed_total));
+    assert(consumed_total == 25);
+    const auto consumed_before_failure = consumed;
+    assert(!InventoryStacks::consume(consumed, 14, 26));
+    assert(consumed == consumed_before_failure);
+    assert(!InventoryStacks::consume(consumed, 14, 0));
+    assert(consumed == consumed_before_failure);
+    assert(!InventoryStacks::consume(consumed, 0, 1));
+    assert(consumed == consumed_before_failure);
+    assert(!InventoryStacks::consume(consumed, 32, 1));
+    assert(consumed == consumed_before_failure);
+    auto invalid_for_consume = consumed;
+    invalid_for_consume[0] = InventoryStack{1, 1};
+    const auto invalid_consume_before = invalid_for_consume;
+    assert(!InventoryStacks::consume(invalid_for_consume, 14, 1));
+    assert(invalid_for_consume == invalid_consume_before);
+
     // Compaction keeps each item's first occupied slot and merges later duplicates.
     auto fragmented = InventoryStacks::Slots{};
     fragmented[2] = InventoryStack{3, 120};
