@@ -87,6 +87,29 @@ bool InventoryStacks::store(Slots& slots, std::uint16_t item_id, std::uint32_t a
     return true;
 }
 
+bool InventoryStacks::consume(Slots& slots, std::uint16_t item_id, std::uint32_t amount) {
+    if (!valid(slots) || item_id == 0 || item_id > max_item_id || amount == 0)
+        return false;
+
+    std::uint32_t available = 0;
+    if (!count_for_item(slots, item_id, available) || amount > available)
+        return false;
+
+    Slots candidate = slots;
+    std::uint32_t remaining = amount;
+    for (std::size_t i = 1; i < candidate.size() && remaining != 0; ++i) {
+        if (candidate[i].item_id != item_id) continue;
+        const std::uint32_t removed = std::min(remaining, candidate[i].count);
+        candidate[i].count -= removed;
+        remaining -= removed;
+        if (candidate[i].count == 0) candidate[i] = InventoryStack{};
+    }
+
+    if (remaining != 0 || !valid(candidate)) return false;
+    slots = candidate;
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 || from >= slot_count ||
