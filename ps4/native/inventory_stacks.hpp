@@ -15,6 +15,11 @@ struct InventoryStack {
     bool operator!=(const InventoryStack& other) const { return !(*this == other); }
 };
 
+struct InventoryRecipeEntry {
+    std::uint16_t item_id = 0;
+    std::uint32_t amount = 0;
+};
+
 class InventoryStacks {
 public:
     static constexpr std::size_t legacy_item_count = 31;
@@ -34,6 +39,12 @@ public:
     // Returns false without mutation when the inventory or request is invalid
     // or the total quantity is insufficient.
     static bool consume(Slots& slots, std::uint16_t item_id, std::uint32_t amount);
+    // Apply all recipe costs and outputs as one transaction. Duplicate IDs are
+    // aggregated; any invalid entry, missing ingredient or output-capacity
+    // failure leaves the original inventory unchanged.
+    static bool craft(Slots& slots, const InventoryRecipeEntry* costs,
+                      std::size_t cost_count, const InventoryRecipeEntry* outputs,
+                      std::size_t output_count);
     static bool transfer(Slots& slots, std::size_t from, std::size_t to, std::uint32_t requested);
     static bool split(Slots& slots, std::size_t from, std::size_t empty_to, std::uint32_t amount);
     static bool discard(Slots& slots, std::size_t index, std::uint32_t amount);
