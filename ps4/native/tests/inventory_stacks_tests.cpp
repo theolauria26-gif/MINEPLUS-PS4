@@ -307,5 +307,54 @@ int main() {
     assert(!InventoryStacks::compact(corrupt_for_compaction));
     assert(corrupt_for_compaction == corrupt_before);
 
+    // Crafting is a single inventory transaction: aggregate duplicate costs,
+    // consume across slots, then store every output. No partial state is kept.
+    auto recipe_inventory = InventoryStacks::Slots{};
+    recipe_inventory[2] = InventoryStack{14, 30};
+    recipe_inventory[6] = InventoryStack{14, 45};
+    recipe_inventory[9] = InventoryStack{3, 12};
+    const InventoryRecipeEntry recipe_costs[] = {
+        {14, 40}, {14, 10}, {3, 5}
+    };
+    const InventoryRecipeEntry recipe_outputs[] = {
+        {8, 2}, {9, 1}
+    };
+    assert(InventoryStacks::craft(recipe_inventory, recipe_costs, 3,
+                                  recipe_outputs, 2));
+    assert(InventoryStacks::count_for_item(recipe_inventory, 14, item_count));
+    assert(item_count == 25);
+    assert(InventoryStacks::count_for_item(recipe_inventory, 3, item_count));
+    assert(item_count == 7);
+    assert(InventoryStacks::count_for_item(recipe_inventory, 8, item_count));
+    assert(item_count == 2);
+    assert(InventoryStacks::count_for_item(recipe_inventory, 9, item_count));
+    assert(item_count == 1);
+
+    const auto recipe_before_failure = recipe_inventory;
+    const InventoryRecipeEntry insufficient_cost[] = {{14, 26}};
+    assert(!InventoryStacks::craft(recipe_inventory, insufficient_cost, 1,
+                                   recipe_outputs, 2));
+    assert(recipe_inventory == recipe_before_failure);
+    const InventoryRecipeEntry invalid_cost[] = {{0, 1}};
+    assert(!InventoryStacks::craft(recipe_inventory, invalid_cost, 1,
+                                   recipe_outputs, 2));
+    assert(recipe_inventory == recipe_before_failure);
+    assert(!InventoryStacks::craft(recipe_inventory, recipe_costs, 3,
+                                   nullptr, 1));
+    assert(recipe_inventory == recipe_before_failure);
+
+    // Output-capacity failure after costs have been applied to the temporary
+    // candidate must still leave the source inventory untouched.
+    auto recipe_full = InventoryStacks::Slots{};
+    for (std::size_t slot = 1; slot < recipe_full.size(); ++slot) {
+        const auto id = static_cast<std::uint16_t>(slot);
+        recipe_full[slot] = InventoryStack{id, id == 31 ? 9999u : 10u};
+    }
+    const auto recipe_full_before = recipe_full;
+    const InventoryRecipeEntry full_cost[] = {{1, 1}};
+    const InventoryRecipeEntry full_output[] = {{31, 1}};
+    assert(!InventoryStacks::craft(recipe_full, full_cost, 1, full_output, 1));
+    assert(recipe_full == recipe_full_before);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
