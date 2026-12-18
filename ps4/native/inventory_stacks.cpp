@@ -110,6 +110,50 @@ bool InventoryStacks::consume(Slots& slots, std::uint16_t item_id, std::uint32_t
     return true;
 }
 
+bool InventoryStacks::craft(Slots& slots, const InventoryRecipeEntry* costs,
+                            std::size_t cost_count,
+                            const InventoryRecipeEntry* outputs,
+                            std::size_t output_count) {
+    if (!valid(slots) || cost_count == 0 || output_count == 0 ||
+        costs == nullptr || outputs == nullptr ||
+        cost_count > legacy_item_count || output_count > legacy_item_count)
+        return false;
+
+    std::array<std::uint32_t, legacy_item_count + 1> cost_totals{};
+    std::array<std::uint32_t, legacy_item_count + 1> output_totals{};
+    for (std::size_t i = 0; i < cost_count; ++i) {
+        const auto& entry = costs[i];
+        if (entry.item_id == 0 || entry.item_id > max_item_id || entry.amount == 0)
+            return false;
+        auto& total = cost_totals[entry.item_id];
+        if (entry.amount > stack_limit - total) return false;
+        total += entry.amount;
+    }
+    for (std::size_t i = 0; i < output_count; ++i) {
+        const auto& entry = outputs[i];
+        if (entry.item_id == 0 || entry.item_id > max_item_id || entry.amount == 0)
+            return false;
+        auto& total = output_totals[entry.item_id];
+        if (entry.amount > stack_limit - total) return false;
+        total += entry.amount;
+    }
+
+    Slots candidate = slots;
+    for (std::size_t id = 1; id <= max_item_id; ++id) {
+        if (cost_totals[id] != 0 &&
+            !consume(candidate, static_cast<std::uint16_t>(id), cost_totals[id]))
+            return false;
+    }
+    for (std::size_t id = 1; id <= max_item_id; ++id) {
+        if (output_totals[id] != 0 &&
+            !store(candidate, static_cast<std::uint16_t>(id), output_totals[id]))
+            return false;
+    }
+    if (!valid(candidate)) return false;
+    slots = candidate;
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 || from >= slot_count ||
