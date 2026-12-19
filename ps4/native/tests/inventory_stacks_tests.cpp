@@ -356,5 +356,37 @@ int main() {
     assert(!InventoryStacks::craft(recipe_full, full_cost, 1, full_output, 1));
     assert(recipe_full == recipe_full_before);
 
+    // A recipe may consume and return the same material. Capacity must be
+    // evaluated after costs are removed, not against the pre-craft inventory.
+    auto recycle_inventory = InventoryStacks::Slots{};
+    recycle_inventory[4] = InventoryStack{5, InventoryStacks::stack_limit};
+    const InventoryRecipeEntry recycle_cost[] = {{5, 500}};
+    const InventoryRecipeEntry recycle_output[] = {{5, 500}};
+    const auto recycle_before = recycle_inventory;
+    assert(InventoryStacks::craft(recycle_inventory, recycle_cost, 1,
+                                  recycle_output, 1));
+    assert(recycle_inventory == recycle_before);
+
+    // Repeated output IDs are aggregated into the same resulting material
+    // total, independent of how many output entries describe that item.
+    auto duplicate_output_inventory = InventoryStacks::Slots{};
+    duplicate_output_inventory[3] = InventoryStack{1, 2};
+    const InventoryRecipeEntry duplicate_output_cost[] = {{1, 2}};
+    const InventoryRecipeEntry duplicate_outputs[] = {
+        {2, 3}, {2, 4}, {3, 1}
+    };
+    assert(InventoryStacks::craft(duplicate_output_inventory,
+                                  duplicate_output_cost, 1,
+                                  duplicate_outputs, 3));
+    assert(InventoryStacks::count_for_item(duplicate_output_inventory, 2,
+                                           item_count));
+    assert(item_count == 7);
+    assert(InventoryStacks::count_for_item(duplicate_output_inventory, 3,
+                                           item_count));
+    assert(item_count == 1);
+    assert(InventoryStacks::count_for_item(duplicate_output_inventory, 1,
+                                           item_count));
+    assert(item_count == 0);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
