@@ -362,3 +362,9 @@ A suíte `ps4/native/tests/inventory_stacks_tests.cpp` cobre uma receita com ing
 ### Additional native crafting edge cases (19/12/2026)
 
 The inventory-stack test suite now covers recipes that consume and return the same item ID at the aggregate stack limit. This verifies that output capacity is evaluated after ingredient consumption on the temporary transaction candidate. It also covers multiple output entries with the same item ID and confirms their quantities are aggregated. These are portable C++ test cases added to the existing PS4 workflow; they are not reported as passing until that workflow executes on this commit. The native InventoryStacks module remains separate from the stock array used by the active main.cpp gameplay loop, so these tests do not imply that identified stacks are already integrated into the in-game UI or native save format.
+
+### Troca de espaços no inventário nativo (20/12/2026)
+
+O módulo `ps4/native/inventory_stacks.hpp/.cpp` agora oferece `InventoryStacks::swap_slots` para suportar a operação básica de arrastar/soltar: troca duas posições, inclusive quando uma delas está vazia, sem fundir pilhas nem alterar quantidades. A função rejeita o slot reservado zero, índices fora do intervalo, a mesma posição e inventários inválidos antes de modificar os dados. Isso fornece uma primitiva segura para uma futura interface de movimentação; **a troca ainda não está conectada aos eventos de mouse/controle do loop principal em `main.cpp`**.
+
+`ps4/native/tests/inventory_stacks_tests.cpp` recebeu casos para troca entre materiais distintos, troca com slot vazio, reversão da operação e rejeição atômica de índices/inventário inválidos. O workflow nativo existente compila esse teste com C++17, `-Wall -Wextra -Werror`. Nesta alteração, o código e os testes foram publicados, mas não executei o compilador nem o workflow; a aprovação depende da execução do GitHub Actions. Godot, Android e PKG não foram gerados nesta etapa.
