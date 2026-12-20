@@ -46,6 +46,9 @@ public:
                       std::size_t cost_count, const InventoryRecipeEntry* outputs,
                       std::size_t output_count);
     static bool transfer(Slots& slots, std::size_t from, std::size_t to, std::uint32_t requested);
+    // Exchange two occupied/empty inventory slots without changing item totals.
+    // Slot zero, identical indices and invalid inventories are rejected atomically.
+    static bool swap_slots(Slots& slots, std::size_t first, std::size_t second);
     static bool split(Slots& slots, std::size_t from, std::size_t empty_to, std::uint32_t amount);
     static bool discard(Slots& slots, std::size_t index, std::uint32_t amount);
 
