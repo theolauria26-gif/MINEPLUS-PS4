@@ -154,6 +154,15 @@ bool InventoryStacks::craft(Slots& slots, const InventoryRecipeEntry* costs,
     return true;
 }
 
+bool InventoryStacks::swap_slots(Slots& slots, std::size_t first, std::size_t second) {
+    if (!valid(slots) || first == 0 || second == 0 ||
+        first >= slot_count || second >= slot_count || first == second)
+        return false;
+
+    std::swap(slots[first], slots[second]);
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 || from >= slot_count ||
