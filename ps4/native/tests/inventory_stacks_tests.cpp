@@ -388,5 +388,33 @@ int main() {
                                            item_count));
     assert(item_count == 0);
 
+    // Drag-and-drop slot exchange preserves both stacks and aggregate totals.
+    auto swap_inventory = InventoryStacks::Slots{};
+    swap_inventory[2] = InventoryStack{4, 120};
+    swap_inventory[7] = InventoryStack{19, 35};
+    const auto swap_before = swap_inventory;
+    assert(InventoryStacks::swap_slots(swap_inventory, 2, 7));
+    expect_stack(swap_inventory, 2, 19, 35);
+    expect_stack(swap_inventory, 7, 4, 120);
+    assert(InventoryStacks::valid(swap_inventory));
+    assert(InventoryStacks::swap_slots(swap_inventory, 2, 7));
+    assert(swap_inventory == swap_before);
+
+    // Moving a stack into an empty slot is also a pure exchange.
+    assert(InventoryStacks::swap_slots(swap_inventory, 2, 11));
+    expect_stack(swap_inventory, 2, 0, 0);
+    expect_stack(swap_inventory, 11, 4, 120);
+    const auto empty_swap_before = swap_inventory;
+    assert(!InventoryStacks::swap_slots(swap_inventory, 11, 11));
+    assert(!InventoryStacks::swap_slots(swap_inventory, 0, 2));
+    assert(!InventoryStacks::swap_slots(swap_inventory, 2, InventoryStacks::slot_count));
+    assert(swap_inventory == empty_swap_before);
+
+    auto corrupt_for_swap = swap_inventory;
+    corrupt_for_swap[0] = InventoryStack{1, 1};
+    const auto corrupt_swap_before = corrupt_for_swap;
+    assert(!InventoryStacks::swap_slots(corrupt_for_swap, 2, 11));
+    assert(corrupt_for_swap == corrupt_swap_before);
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
