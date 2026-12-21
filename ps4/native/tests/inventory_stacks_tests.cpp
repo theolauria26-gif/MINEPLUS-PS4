@@ -416,5 +416,25 @@ int main() {
     assert(!InventoryStacks::swap_slots(corrupt_for_swap, 2, 11));
     assert(corrupt_for_swap == corrupt_swap_before);
 
+    // Exhaustively verify every distinct usable-slot pair is an involution.
+    // This catches regressions where swapping a stack with an empty slot loses
+    // identity, or where a pair operation changes aggregate item totals.
+    for (std::size_t first = 1; first < InventoryStacks::slot_count; ++first) {
+        for (std::size_t second = first + 1; second < InventoryStacks::slot_count; ++second) {
+            InventoryStacks::Slots pair_state{};
+            pair_state[first] = InventoryStack{static_cast<std::uint16_t>(
+                (first % InventoryStacks::max_item_id) + 1), 17};
+            pair_state[second] = (second % 2 == 0)
+                ? InventoryStack{static_cast<std::uint16_t>(
+                    (second % InventoryStacks::max_item_id) + 1), 23}
+                : InventoryStack{};
+            const auto original = pair_state;
+            assert(InventoryStacks::swap_slots(pair_state, first, second));
+            assert(InventoryStacks::valid(pair_state));
+            assert(InventoryStacks::swap_slots(pair_state, first, second));
+            assert(pair_state == original);
+        }
+    }
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
