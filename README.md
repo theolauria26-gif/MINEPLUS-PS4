@@ -368,3 +368,10 @@ The inventory-stack test suite now covers recipes that consume and return the sa
 O módulo `ps4/native/inventory_stacks.hpp/.cpp` agora oferece `InventoryStacks::swap_slots` para suportar a operação básica de arrastar/soltar: troca duas posições, inclusive quando uma delas está vazia, sem fundir pilhas nem alterar quantidades. A função rejeita o slot reservado zero, índices fora do intervalo, a mesma posição e inventários inválidos antes de modificar os dados. Isso fornece uma primitiva segura para uma futura interface de movimentação; **a troca ainda não está conectada aos eventos de mouse/controle do loop principal em `main.cpp`**.
 
 `ps4/native/tests/inventory_stacks_tests.cpp` recebeu casos para troca entre materiais distintos, troca com slot vazio, reversão da operação e rejeição atômica de índices/inventário inválidos. O workflow nativo existente compila esse teste com C++17, `-Wall -Wextra -Werror`. Nesta alteração, o código e os testes foram publicados, mas não executei o compilador nem o workflow; a aprovação depende da execução do GitHub Actions. Godot, Android e PKG não foram gerados nesta etapa.
+
+
+### Verificação de trocas entre espaços (21/12/2026)
+
+A suíte nativa de `InventoryStacks` agora percorre todos os pares distintos entre os 31 slots utilizáveis e verifica que duas trocas consecutivas restauram exatamente o estado original. O caso alterna slots ocupados e vazios, validando a invariância após a primeira troca. Isso amplia a cobertura da primitiva `swap_slots` sem alterar a implementação nem o formato do save.
+
+A execução GitHub Actions [50668194839](https://github.com/theolauria26-gif/MINEPLUS-PS4/actions/runs/50668194839), no commit anterior `5fa2caac`, terminou com sucesso em 20/12/2026: testes nativos, compilação EBOOT/PKG e upload do artefato `MINEPLUS-PS4-PKG` foram concluídos. O artefato daquela execução tem 5.978.575 bytes; isso não valida os testes adicionados depois nem comprova instalação em console físico. O novo teste exaustivo ainda aguarda uma execução CI no commit que o contém. Não foi executado Godot localmente nem gerado APK Android nesta etapa.
