@@ -388,6 +388,35 @@ int main() {
                                            item_count));
     assert(item_count == 0);
 
+    // Drop behavior moves into empty slots, merges matching items, and
+    // exchanges different items. Every rejected operation is atomic.
+    auto place_inventory = InventoryStacks::Slots{};
+    place_inventory[2] = InventoryStack{4, 120};
+    place_inventory[7] = InventoryStack{4, 35};
+    place_inventory[11] = InventoryStack{19, 9};
+    assert(InventoryStacks::place_slot(place_inventory, 2, 5));
+    expect_stack(place_inventory, 2, 0, 0);
+    expect_stack(place_inventory, 5, 4, 120);
+    assert(InventoryStacks::place_slot(place_inventory, 7, 5));
+    expect_stack(place_inventory, 7, 0, 0);
+    expect_stack(place_inventory, 5, 4, 155);
+    assert(InventoryStacks::place_slot(place_inventory, 5, 11));
+    expect_stack(place_inventory, 5, 19, 9);
+    expect_stack(place_inventory, 11, 4, 155);
+    assert(InventoryStacks::valid(place_inventory));
+
+    const auto place_before_failure = place_inventory;
+    assert(!InventoryStacks::place_slot(place_inventory, 2, 5));
+    assert(!InventoryStacks::place_slot(place_inventory, 5, 5));
+    assert(!InventoryStacks::place_slot(place_inventory, 0, 5));
+    assert(!InventoryStacks::place_slot(place_inventory, 5, InventoryStacks::slot_count));
+    assert(place_inventory == place_before_failure);
+    auto corrupt_for_place = place_inventory;
+    corrupt_for_place[0] = InventoryStack{1, 1};
+    const auto corrupt_place_before = corrupt_for_place;
+    assert(!InventoryStacks::place_slot(corrupt_for_place, 5, 11));
+    assert(corrupt_for_place == corrupt_place_before);
+
     // Drag-and-drop slot exchange preserves both stacks and aggregate totals.
     auto swap_inventory = InventoryStacks::Slots{};
     swap_inventory[2] = InventoryStack{4, 120};
