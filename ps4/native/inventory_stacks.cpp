@@ -163,6 +163,29 @@ bool InventoryStacks::swap_slots(Slots& slots, std::size_t first, std::size_t se
     return true;
 }
 
+bool InventoryStacks::place_slot(Slots& slots, std::size_t from, std::size_t to) {
+    if (!valid(slots) || from == 0 || to == 0 || from >= slot_count ||
+        to >= slot_count || from == to || slots[from].count == 0)
+        return false;
+
+    Slots candidate = slots;
+    if (candidate[to].count == 0) {
+        candidate[to] = candidate[from];
+        candidate[from] = InventoryStack{};
+    } else if (candidate[to].item_id == candidate[from].item_id) {
+        // valid() guarantees the aggregate of an item never exceeds stack_limit,
+        // so merging two matching stacks cannot overflow the destination.
+        candidate[to].count += candidate[from].count;
+        candidate[from] = InventoryStack{};
+    } else {
+        std::swap(candidate[from], candidate[to]);
+    }
+
+    if (!valid(candidate)) return false;
+    slots = candidate;
+    return true;
+}
+
 bool InventoryStacks::transfer(Slots& slots, std::size_t from, std::size_t to,
                                std::uint32_t requested) {
     if (!valid(slots) || from == 0 || to == 0 || from >= slot_count ||
