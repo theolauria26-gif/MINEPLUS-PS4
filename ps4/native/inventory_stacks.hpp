@@ -49,6 +49,9 @@ public:
     // Exchange two occupied/empty inventory slots without changing item totals.
     // Slot zero, identical indices and invalid inventories are rejected atomically.
     static bool swap_slots(Slots& slots, std::size_t first, std::size_t second);
+    // Drop one stack onto another: move into an empty slot, merge matching IDs,
+    // or exchange different IDs. Invalid requests leave the inventory unchanged.
+    static bool place_slot(Slots& slots, std::size_t from, std::size_t to);
     static bool split(Slots& slots, std::size_t from, std::size_t empty_to, std::uint32_t amount);
     static bool discard(Slots& slots, std::size_t index, std::uint32_t amount);
 
