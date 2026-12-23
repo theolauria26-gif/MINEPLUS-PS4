@@ -465,5 +465,43 @@ int main() {
         }
     }
 
+    // Exhaustively verify drop placement for every usable slot pair across
+    // empty, matching-item, and different-item destinations. Each operation
+    // must preserve aggregate quantities and leave a valid inventory.
+    for (std::size_t from = 1; from < InventoryStacks::slot_count; ++from) {
+        for (std::size_t to = from + 1; to < InventoryStacks::slot_count; ++to) {
+            const auto first_id = static_cast<std::uint16_t>(
+                (from % InventoryStacks::max_item_id) + 1);
+            const auto second_id = static_cast<std::uint16_t>(
+                first_id == InventoryStacks::max_item_id ? 1 : first_id + 1);
+
+            auto empty_target = InventoryStacks::Slots{};
+            empty_target[from] = InventoryStack{first_id, 17};
+            assert(InventoryStacks::place_slot(empty_target, from, to));
+            assert(empty_target[from] == InventoryStack{});
+            expect_stack(empty_target, to, first_id, 17);
+            assert(InventoryStacks::valid(empty_target));
+
+            auto matching_target = InventoryStacks::Slots{};
+            matching_target[from] = InventoryStack{first_id, 17};
+            matching_target[to] = InventoryStack{first_id, 23};
+            assert(InventoryStacks::place_slot(matching_target, from, to));
+            assert(matching_target[from] == InventoryStack{});
+            expect_stack(matching_target, to, first_id, 40);
+            assert(InventoryStacks::valid(matching_target));
+
+            auto different_target = InventoryStacks::Slots{};
+            different_target[from] = InventoryStack{first_id, 17};
+            different_target[to] = InventoryStack{second_id, 23};
+            const auto different_before = different_target;
+            assert(InventoryStacks::place_slot(different_target, from, to));
+            expect_stack(different_target, from, second_id, 23);
+            expect_stack(different_target, to, first_id, 17);
+            assert(InventoryStacks::valid(different_target));
+            assert(InventoryStacks::place_slot(different_target, from, to));
+            assert(different_target == different_before);
+        }
+    }
+
     std::cout << "Native inventory stack identity tests passed\n";
 }
