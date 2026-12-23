@@ -381,3 +381,10 @@ A execução GitHub Actions [50668194839](https://github.com/theolauria26-gif/MI
 O módulo `InventoryStacks` ganhou `place_slot(slots, from, to)`, uma operação de colocação que concentra três comportamentos esperados numa interface de inventário: ao soltar numa posição vazia, move a pilha inteira; ao soltar sobre o mesmo material, agrega as quantidades e libera a origem; ao soltar sobre material diferente, troca as duas pilhas. A operação valida os índices, o slot reservado, a origem ocupada e o estado completo antes de confirmar uma cópia temporária, sem alterar o inventário em pedidos inválidos.
 
 A suíte nativa agora cobre os três caminhos, valida o total após cada operação e verifica rejeições atômicas para origem vazia, índices inválidos, mesma posição e inventário corrompido. Essa API prepara uma futura interação de drag-and-drop, mas **ainda não está ligada aos eventos de mouse/controle de `main.cpp` nem ao save nativo**. O workflow PS4 compila os testes com C++17 e avisos tratados como erros; o resultado desta alteração depende da execução CI após os commits. Não foi executado Godot localmente nem gerado APK Android nesta etapa.
+
+
+### Cobertura exaustiva da colocação de pilhas (23/12/2026)
+
+O teste nativo de `InventoryStacks::place_slot()` percorre todos os pares distintos de espaços utilizáveis e valida os três destinos possíveis: espaço vazio (movimentação), item com o mesmo ID (fusão) e item com ID diferente (troca). Para cada par, verifica a identidade e quantidade resultantes, a validade do inventário e a reversibilidade da troca. Essa cobertura é do módulo de pilhas; ela não significa que a interface de inventário do loop principal já persista posições individuais. O cliente legado continua salvando contagens agregadas por material, então a integração visual e a migração de slots identificados continuam pendentes.
+
+O teste foi adicionado ao workflow nativo, mas só deve ser considerado aprovado depois que uma execução de CI correspondente a este commit terminar com sucesso.
