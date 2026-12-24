@@ -1,4 +1,5 @@
 #include "crafting.hpp"
+#include "inventory_stacks.hpp"
 #include <algorithm>
 
 namespace mineplus {
@@ -86,12 +87,41 @@ CraftResult CraftingCatalog::craft(std::size_t recipe_index,
 
     std::array<unsigned, inventory_size> required{};
     if (!build_requirements(*selected, required)) return CraftResult::InvalidRecipe;
-    std::array<int, inventory_size> next{};
-    std::copy_n(inventory, inventory_size, next.begin());
-    for (std::size_t i = 0; i < next.size(); ++i) {
-        next[i] -= static_cast<int>(required[i]);
+
+    // Bridge the legacy save/UI counters through the identified-stack engine.
+    // The legacy format remains 31 aggregate counters; IDs are one-based in
+    // InventoryStacks, while CraftingCatalog indices are zero-based.
+    InventoryStacks::LegacyCounts legacy{};
+    for (std::size_t i = 0; i < inventory_size; ++i)
+        legacy[i] = static_cast<std::uint32_t>(inventory[i]);
+
+    InventoryStacks::Slots slots{};
+    if (!InventoryStacks::from_legacy_counts(legacy, slots))
+        return CraftResult::InvalidInventory;
+
+    std::array<InventoryRecipeEntry, 2> costs{};
+    for (std::size_t i = 0; i < selected->ingredient_count; ++i) {
+        const auto ingredient = selected->ingredients[i];
+        costs[i] = InventoryRecipeEntry{
+            static_cast<std::uint16_t>(ingredient.inventory_index + 1u),
+            ingredient.count
+        };
     }
-    next[selected->output_index] += selected->output_count;
+    const InventoryRecipeEntry output{
+        static_cast<std::uint16_t>(selected->output_index + 1u),
+        selected->output_count
+    };
+    if (!InventoryStacks::craft(slots, costs.data(), selected->ingredient_count,
+                                &output, 1))
+        return CraftResult::OutputStackFull;
+
+    InventoryStacks::LegacyCounts committed{};
+    if (!InventoryStacks::to_legacy_counts(slots, committed))
+        return CraftResult::InvalidInventory;
+
+    std::array<int, inventory_size> next{};
+    for (std::size_t i = 0; i < inventory_size; ++i)
+        next[i] = static_cast<int>(committed[i]);
     std::copy(next.begin(), next.end(), inventory);
     return CraftResult::Success;
 }
