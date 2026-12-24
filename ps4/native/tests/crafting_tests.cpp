@@ -1,4 +1,5 @@
 #include "../crafting.hpp"
+#include "../inventory_stacks.hpp"
 #include <array>
 #include <cassert>
 #include <iostream>
@@ -58,6 +59,24 @@ int main() {
     assert(CraftingCatalog::validate(0, stock.data(), stock.size()) == CraftResult::InvalidInventory);
     stock[30] = 10000;
     assert(CraftingCatalog::validate(0, stock.data(), stock.size()) == CraftResult::InvalidInventory);
+
+    // CraftingCatalog now crosses the same identified-stack transaction
+    // boundary used by the standalone inventory module, then commits back to
+    // the legacy 31-counter representation only after the full recipe succeeds.
+    std::array<int, CraftingCatalog::inventory_size> bridged{};
+    bridged[2] = 3;
+    bridged[3] = 2;
+    assert(CraftingCatalog::craft(0, bridged.data(), bridged.size()) == CraftResult::Success);
+    assert(bridged[2] == 0);
+    assert(bridged[3] == 0);
+    assert(bridged[7] == 2);
+
+    auto bridge_invalid = bridged;
+    bridge_invalid[30] = -1;
+    const auto bridge_invalid_before = bridge_invalid;
+    assert(CraftingCatalog::craft(0, bridge_invalid.data(), bridge_invalid.size()) ==
+           CraftResult::InvalidInventory);
+    assert(bridge_invalid == bridge_invalid_before);
 
     std::cout << "Native crafting catalog tests passed\n";
 }
