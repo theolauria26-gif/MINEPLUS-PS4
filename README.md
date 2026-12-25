@@ -400,3 +400,8 @@ O teste nativo de crafting agora compila junto com `inventory_stacks.cpp` e incl
 ### Recuperação de backup após sobrescrita (25/12/2026)
 
 O codec do protótipo Godot agora mantém o arquivo `.bak` após uma gravação bem-sucedida. Antes, o backup era criado durante a rotação do arquivo principal, mas removido imediatamente após a troca do temporário; isso deixava sem proteção a maior parte do intervalo entre dois salvamentos. A nova regra conserva a última versão primária completa e só a substitui pelo backup na próxima rotação de um save. Se o arquivo principal for interrompido ou ficar inválido, `load_world()` pode restaurar essa versão anterior. O teste `scripts/tests/world_save_test.gd` cobre sobrescrita bem-sucedida, existência do backup, conteúdo da versão anterior e recuperação após corromper a nova primária. A validação Godot 4.3 headless é disparada pelo workflow `.github/workflows/godot-check.yml`; até a conclusão dessa execução, o teste é considerado adicionado, não aprovado.
+
+
+### Correção do teste de ponte do crafting nativo (25/12/2026)
+
+A primeira execução da integração do catálogo de receitas com `InventoryStacks` revelou uma falha no novo cenário de teste: a fixture preenchia índices de materiais diferentes dos declarados pela receita 0. O catálogo mantém índices legados baseados em zero; a ponte soma um para converter esses índices em IDs de pilha, sem deslocar os contadores do save. O teste foi corrigido para fornecer os materiais nos índices 3 e 4 e conferir a saída no índice 8. A falha anterior ocorreu no teste C++ da ponte, antes da compilação do EBOOT; não houve PKG novo nessa execução. A execução 788 foi iniciada para validar a correção.
