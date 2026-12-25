@@ -193,5 +193,6 @@ static func save_world(path: String, payload: Dictionary) -> bool:
 		_remove_if_present(temporary_path)
 		return false
 
-	_remove_if_present(backup_path)
+	# Keep the previous complete save as a recovery point. It is replaced only
+	# when the next save successfully stages and rotates the current primary.
 	return true
