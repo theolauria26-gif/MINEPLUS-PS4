@@ -64,12 +64,12 @@ int main() {
     // boundary used by the standalone inventory module, then commits back to
     // the legacy 31-counter representation only after the full recipe succeeds.
     std::array<int, CraftingCatalog::inventory_size> bridged{};
-    bridged[2] = 3;
-    bridged[3] = 2;
+    bridged[3] = 3;
+    bridged[4] = 2;
     assert(CraftingCatalog::craft(0, bridged.data(), bridged.size()) == CraftResult::Success);
-    assert(bridged[2] == 0);
     assert(bridged[3] == 0);
-    assert(bridged[7] == 2);
+    assert(bridged[4] == 0);
+    assert(bridged[8] == 2);
 
     auto bridge_invalid = bridged;
     bridge_invalid[30] = -1;
