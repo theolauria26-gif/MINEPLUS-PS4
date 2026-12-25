@@ -48,6 +48,22 @@ func _run() -> void:
 	_expect(loaded.get("day_clock", -1.0) == 0.5, "legacy saves start at the default day-night phase")
 	_expect(loaded.get("selected_block", 0) == 6, "selected hotbar slot is bounded to the new seventh block")
 
+	# A successful overwrite must keep the last complete primary as .bak.
+	var newer_payload := payload.duplicate(true)
+	newer_payload["world_seed"] = 111222
+	_expect(MineplusWorldSave.save_world(path, newer_payload), "second save replaces the primary")
+	_expect(FileAccess.file_exists(path + ".bak"), "previous complete save remains available as backup")
+	var previous_backup := MineplusWorldSave._read_valid_payload(path + ".bak")
+	_expect(previous_backup.get("world_seed", 0) == 918273, "backup contains the immediately previous valid world")
+	var interrupted := FileAccess.open(path, FileAccess.WRITE)
+	_expect(interrupted != null, "interrupted primary fixture can be created")
+	if interrupted != null:
+		interrupted.store_string("{ incomplete replacement")
+		interrupted.close()
+	var retained_backup_recovery := MineplusWorldSave.load_world(path)
+	_expect(retained_backup_recovery.get("world_seed", 0) == 918273, "corrupt replacement recovers the retained previous save")
+	_expect(FileAccess.file_exists(path), "retained backup is restored after recovery")
+
 	var backup := FileAccess.open(path + ".bak", FileAccess.WRITE)
 	_expect(backup != null, "backup fixture can be created")
 	if backup != null:
