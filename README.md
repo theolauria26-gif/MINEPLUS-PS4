@@ -405,3 +405,8 @@ O codec do protótipo Godot agora mantém o arquivo `.bak` após uma gravação 
 ### Correção do teste de ponte do crafting nativo (25/12/2026)
 
 A primeira execução da integração do catálogo de receitas com `InventoryStacks` revelou uma falha no novo cenário de teste: a fixture preenchia índices de materiais diferentes dos declarados pela receita 0. O catálogo mantém índices legados baseados em zero; a ponte soma um para converter esses índices em IDs de pilha, sem deslocar os contadores do save. O teste foi corrigido para fornecer os materiais nos índices 3 e 4 e conferir a saída no índice 8. A falha anterior ocorreu no teste C++ da ponte, antes da compilação do EBOOT; não houve PKG novo nessa execução. A execução 788 foi iniciada para validar a correção.
+
+
+### Sanitizers para inventário e fabricação nativos (26/12/2026)
+
+O workflow `.github/workflows/ps4-native.yml` agora executa uma segunda compilação dos testes de `InventoryStacks` e `CraftingCatalog` com AddressSanitizer e UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`). A etapa mantém também os testes normais com `-O2 -Wall -Wextra -Werror`; os binários instrumentados usam `-O1 -g -fno-omit-frame-pointer` para facilitar a detecção de acessos inválidos e comportamento indefinido nos caminhos de movimentação, fusão, consumo e fabricação. Esta verificação suplementar só será considerada aprovada quando a execução do GitHub Actions deste commit terminar com sucesso. Ela não substitui testes no console, não altera o formato de save versão 12 e não significa que as posições individuais das pilhas já estejam persistidas.
