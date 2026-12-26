@@ -190,6 +190,19 @@ jobs:
             ps4/native/inventory_stacks.cpp ps4/native/tests/inventory_stacks_tests.cpp \
             -o "$RUNNER_TEMP/mineplus-inventory-stack-tests"
           "$RUNNER_TEMP/mineplus-inventory-stack-tests"
+      - name: Run inventory and crafting tests with sanitizers
+        run: |
+          set -euxo pipefail
+          SANITIZERS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror $SANITIZERS -I ps4/native \
+            ps4/native/inventory_stacks.cpp ps4/native/tests/inventory_stacks_tests.cpp \
+            -o "$RUNNER_TEMP/mineplus-inventory-stack-sanitized"
+          "$RUNNER_TEMP/mineplus-inventory-stack-sanitized"
+          clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror $SANITIZERS -I ps4/native \
+            ps4/native/crafting.cpp ps4/native/inventory_stacks.cpp \
+            ps4/native/tests/crafting_tests.cpp \
+            -o "$RUNNER_TEMP/mineplus-crafting-sanitized"
+          "$RUNNER_TEMP/mineplus-crafting-sanitized"
       - name: Run boss combat tests
         run: |
           set -euxo pipefail
