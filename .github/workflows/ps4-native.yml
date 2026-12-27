@@ -85,7 +85,7 @@ jobs:
           "$RUNNER_TEMP/mineplus-dungeon-voxel-builder-tests"
           clang++ -std=c++17 -O2 -Wall -Wextra -I ps4/native \
             ps4/native/pcg_world.cpp ps4/native/chunk_generator.cpp ps4/native/chunk_cache.cpp \
-            ps4/native/save_codec.cpp ps4/native/world_runtime.cpp \
+            ps4/native/save_codec.cpp ps4/native/inventory_stacks.cpp ps4/native/world_runtime.cpp \
             ps4/native/voxel_mesher.cpp ps4/native/material_atlas.cpp \
             ps4/native/voxel_face_uv.cpp ps4/native/voxel_mesh_vertices.cpp \
             ps4/native/voxel_mesh_indices.cpp ps4/native/procedural_voxel_chunk.cpp \
@@ -103,19 +103,19 @@ jobs:
           "$RUNNER_TEMP/mineplus-cache-tests"
           clang++ -std=c++17 -O2 -Wall -Wextra -I ps4/native \
             ps4/native/pcg_world.cpp ps4/native/chunk_generator.cpp \
-            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp \
+            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp ps4/native/inventory_stacks.cpp \
             ps4/native/dungeon_graph.cpp ps4/native/dungeon_loot.cpp \
             ps4/native/world_runtime.cpp ps4/native/tests/world_runtime_tests.cpp -o "$RUNNER_TEMP/mineplus-runtime-tests"
           "$RUNNER_TEMP/mineplus-runtime-tests"
           clang++ -std=c++17 -O2 -Wall -Wextra -I ps4/native \
             ps4/native/pcg_world.cpp ps4/native/chunk_generator.cpp \
-            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp \
+            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp ps4/native/inventory_stacks.cpp \
             ps4/native/world_runtime.cpp ps4/native/tests/world_grid_tests.cpp \
             -o "$RUNNER_TEMP/mineplus-grid-tests"
           "$RUNNER_TEMP/mineplus-grid-tests"
           clang++ -std=c++17 -O2 -Wall -Wextra -I ps4/native \
             ps4/native/pcg_world.cpp ps4/native/chunk_generator.cpp \
-            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp \
+            ps4/native/chunk_cache.cpp ps4/native/save_codec.cpp ps4/native/inventory_stacks.cpp \
             ps4/native/tests/save_codec_tests.cpp -o "$RUNNER_TEMP/mineplus-save-tests"
           "$RUNNER_TEMP/mineplus-save-tests"
       - name: Run surface ecology tests

@@ -103,11 +103,21 @@ int main() {
     assert(world.set_dungeon_chest(openedChest));
     assert(!world.set_dungeon_chest(mineplus::DungeonChestState{124,false,{{mineplus::DungeonLootItem::BossSigil,0}}}));
 
+    mineplus::InventoryStacks::Slots persistedInventory{};
+    persistedInventory[4]=mineplus::InventoryStack{12,73};
+    persistedInventory[17]=mineplus::InventoryStack{28,901};
+    assert(world.set_inventory(persistedInventory));
+    auto invalidInventory=persistedInventory;
+    invalidInventory[3]=mineplus::InventoryStack{0,1};
+    assert(!world.set_inventory(invalidInventory));
+    assert(world.inventory()==persistedInventory);
+
     std::vector<std::uint8_t> snapshot;
     assert(world.encode_save(snapshot));
     mineplus::WorldRuntime diskLoaded(1);
     assert(diskLoaded.decode_save(snapshot.data(), snapshot.size()));
     assert(diskLoaded.seed() == world.seed());
+    assert(diskLoaded.inventory()==persistedInventory);
     assert(diskLoaded.loaded_chunks() == 0);
     assert(diskLoaded.get_tile(-1, -1, edited) && edited == 255);
     assert(diskLoaded.get_voxel(-1, -1, editedDepth, voxel));
