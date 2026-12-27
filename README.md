@@ -410,3 +410,12 @@ A primeira execução da integração do catálogo de receitas com `InventorySta
 ### Sanitizers para inventário e fabricação nativos (26/12/2026)
 
 O workflow `.github/workflows/ps4-native.yml` agora executa uma segunda compilação dos testes de `InventoryStacks` e `CraftingCatalog` com AddressSanitizer e UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`). A etapa mantém também os testes normais com `-O2 -Wall -Wextra -Werror`; os binários instrumentados usam `-O1 -g -fno-omit-frame-pointer` para facilitar a detecção de acessos inválidos e comportamento indefinido nos caminhos de movimentação, fusão, consumo e fabricação. Esta verificação suplementar só será considerada aprovada quando a execução do GitHub Actions deste commit terminar com sucesso. Ela não substitui testes no console, não altera o formato de save versão 12 e não significa que as posições individuais das pilhas já estejam persistidas.
+
+
+## Persistência do inventário nativo (SaveCodec v4)
+
+O arquivo de mundo nativo reserva agora um bloco versionado para os 32 slots de `InventoryStacks` (slot zero reservado + 31 slots utilizáveis). Cada slot grava explicitamente o ID em 16 bits e a quantidade em 32 bits, little-endian, sem serializar padding de struct. O CRC existente cobre também o inventário. A codificação rejeita slots inconsistentes, IDs inválidos e totais por item acima de 9.999.
+
+O decoder continua aceitando versões 1, 2 e 3. Esses saves antigos inicializam o inventário novo vazio; a migração dos contadores de `main.cpp` para slots persistentes deve ser feita na integração do cliente, sem reinterpretar silenciosamente dados antigos. `WorldRuntime` expõe leitura e substituição validada do inventário e inclui os slots no round-trip. Isso prepara a persistência do módulo de mundo, mas ainda não substitui o salvamento diretamente usado pelo loop legado em `main.cpp`.
+
+O teste nativo de save cobre round-trip com posições distintas, leitura de versões 1–3, rejeição de slots inválidos e quantidades acima do limite, checksum, truncamento e bytes extras. A validação desta mudança depende do workflow acionado pelo commit.

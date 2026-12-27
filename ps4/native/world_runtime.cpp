@@ -99,6 +99,14 @@ bool WorldRuntime::get_dungeon_chest(std::uint32_t room_id, DungeonChestState& c
 
 const std::vector<DungeonChestState>& WorldRuntime::dungeon_chests() const { return dungeon_chests_; }
 
+const InventoryStacks::Slots& WorldRuntime::inventory() const { return inventory_; }
+
+bool WorldRuntime::set_inventory(const InventoryStacks::Slots& slots) {
+    if(!InventoryStacks::valid(slots)) return false;
+    inventory_ = slots;
+    return true;
+}
+
 bool WorldRuntime::encode_save(std::vector<std::uint8_t>& bytes) const {
     // Save scratch buffers are heap-backed: the 4096-entry voxel journal must
     // never consume the constrained PS4 main-thread stack.
@@ -115,6 +123,7 @@ bool WorldRuntime::encode_save(std::vector<std::uint8_t>& bytes) const {
     voxel_edits.resize(voxel_count);
     archive.voxel_edits.swap(voxel_edits);
     archive.dungeon_chests=dungeon_chests_;
+    archive.inventory=inventory_;
     return SaveCodec::encode(archive, bytes);
 }
 
@@ -124,6 +133,7 @@ bool WorldRuntime::decode_save(const std::uint8_t* bytes, std::size_t size) {
     if(!chunks_.restore(archive.seed, archive.edits.data(), archive.edits.size(),
                         archive.voxel_edits.data(), archive.voxel_edits.size())) return false;
     dungeon_chests_.swap(archive.dungeon_chests);
+    inventory_ = archive.inventory;
     return true;
 }
 

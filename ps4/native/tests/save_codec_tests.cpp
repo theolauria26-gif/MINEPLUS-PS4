@@ -24,6 +24,8 @@ int main() {
     source.voxel_edits={{-33,48,12,VoxelMaterial::Crystal},{700,-900,42,VoxelMaterial::Air}};
     source.dungeon_chests={{77,false,{{DungeonLootItem::CrystalShard,4},{DungeonLootItem::BossSigil,1}}},
                            {99,true,{{DungeonLootItem::AncientRelic,2}}}};
+    source.inventory[2]=InventoryStack{7,321};
+    source.inventory[19]=InventoryStack{15,42};
     std::vector<std::uint8_t> bytes;
     assert(SaveCodec::encode(source,bytes));
     WorldArchive restored;
@@ -31,15 +33,23 @@ int main() {
     assert(restored.seed==source.seed && restored.edits.size()==3);
     assert(restored.voxel_edits.size()==2);
     assert(restored.dungeon_chests.size()==2);
+    assert(restored.inventory==source.inventory);
     assert(restored.dungeon_chests[0].room_id==77 && !restored.dungeon_chests[0].opened);
     assert(restored.dungeon_chests[0].contents.size()==2);
     assert(restored.dungeon_chests[0].contents[0].item==DungeonLootItem::CrystalShard);
     assert(restored.dungeon_chests[0].contents[0].count==4);
     assert(restored.dungeon_chests[1].opened && restored.dungeon_chests[1].contents[0].count==2);
 
-    // Version 2 archives end after voxel edits; version 1 ends after surface edits.
+    // Version 3 archives end after dungeon chests; versions 1 and 2 predate them.
     const std::size_t surfaceEnd=24+source.edits.size()*9;
     const std::size_t voxelEnd=surfaceEnd+4+source.voxel_edits.size()*13;
+    const std::size_t chestEnd=bytes.size()-4-InventoryStacks::slot_count*6;
+    std::vector<std::uint8_t> version3(bytes.begin(),bytes.begin()+chestEnd);
+    version3[8]=3; version3[9]=version3[10]=version3[11]=0;
+    append_u32(version3,test_checksum(version3.data(),version3.size()));
+    WorldArchive oldVersion3;
+    assert(SaveCodec::decode(version3.data(),version3.size(),oldVersion3));
+    assert(oldVersion3.dungeon_chests.size()==2 && oldVersion3.inventory==InventoryStacks::Slots{});
     std::vector<std::uint8_t> version2(bytes.begin(),bytes.begin()+voxelEnd);
     version2[8]=2; version2[9]=version2[10]=version2[11]=0;
     append_u32(version2,test_checksum(version2.data(),version2.size()));
@@ -65,6 +75,13 @@ int main() {
     assert(!SaveCodec::decode(bytes.data(),bytes.size()-1,restored));
     auto trailing=bytes; trailing.push_back(0);
     assert(!SaveCodec::decode(trailing.data(),trailing.size(),restored));
+    WorldArchive invalidInventory;
+    invalidInventory.inventory[1]=InventoryStack{0,1};
+    assert(!SaveCodec::encode(invalidInventory,damaged));
+    WorldArchive overLimitInventory;
+    overLimitInventory.inventory[1]=InventoryStack{3,6000};
+    overLimitInventory.inventory[2]=InventoryStack{3,4000};
+    assert(!SaveCodec::encode(overLimitInventory,damaged));
     WorldArchive duplicate; duplicate.edits={{1,2,3},{1,2,4}};
     assert(!SaveCodec::encode(duplicate,damaged));
     WorldArchive duplicateVoxel; duplicateVoxel.voxel_edits={{1,2,3,VoxelMaterial::Stone},{1,2,3,VoxelMaterial::Air}};

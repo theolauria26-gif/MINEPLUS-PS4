@@ -21,9 +21,9 @@ $(INTDIR)/chunk_generator.o: chunk_generator.cpp chunk_generator.hpp pcg_world.h
 	$(CXX) $(CXXFLAGS) -o $@ chunk_generator.cpp
 $(INTDIR)/chunk_cache.o: chunk_cache.cpp chunk_cache.hpp chunk_generator.hpp pcg_world.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ chunk_cache.cpp
-$(INTDIR)/save_codec.o: save_codec.cpp save_codec.hpp chunk_cache.hpp | $(INTDIR)
+$(INTDIR)/save_codec.o: save_codec.cpp save_codec.hpp chunk_cache.hpp inventory_stacks.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ save_codec.cpp
-$(INTDIR)/world_runtime.o: world_runtime.cpp world_runtime.hpp chunk_cache.hpp save_codec.hpp | $(INTDIR)
+$(INTDIR)/world_runtime.o: world_runtime.cpp world_runtime.hpp chunk_cache.hpp save_codec.hpp inventory_stacks.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ world_runtime.cpp
 $(INTDIR)/voxel_mesher.o: voxel_mesher.cpp voxel_mesher.hpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ voxel_mesher.cpp

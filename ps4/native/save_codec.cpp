@@ -11,12 +11,21 @@ constexpr std::size_t VOXEL_RECORD_SIZE = 4 + 4 + 4 + 1;
 constexpr std::size_t TRAILER_SIZE = 4;
 constexpr std::size_t CHEST_HEADER_SIZE = 6;
 constexpr std::size_t CHEST_DROP_SIZE = 4;
+constexpr std::size_t INVENTORY_SLOT_SIZE = 6;
+constexpr std::size_t INVENTORY_SIZE = InventoryStacks::slot_count * INVENTORY_SLOT_SIZE;
 
+void put16(std::vector<std::uint8_t>& out, std::uint16_t v) {
+    out.push_back(static_cast<std::uint8_t>(v));
+    out.push_back(static_cast<std::uint8_t>(v >> 8U));
+}
 void put32(std::vector<std::uint8_t>& out, std::uint32_t v) {
     for (unsigned i=0;i<4;++i) out.push_back(static_cast<std::uint8_t>(v >> (i*8)));
 }
 void put64(std::vector<std::uint8_t>& out, std::uint64_t v) {
     for (unsigned i=0;i<8;++i) out.push_back(static_cast<std::uint8_t>(v >> (i*8)));
+}
+std::uint16_t get16(const std::uint8_t* p) {
+    return static_cast<std::uint16_t>(p[0]) | (static_cast<std::uint16_t>(p[1]) << 8U);
 }
 std::uint32_t get32(const std::uint8_t* p) {
     return std::uint32_t(p[0]) | (std::uint32_t(p[1])<<8) |
@@ -76,12 +85,13 @@ bool valid_voxel_edits(const std::vector<ChunkCache::VoxelEdit>& edits) {
 
 bool SaveCodec::encode(const WorldArchive& archive, std::vector<std::uint8_t>& bytes) {
     if(!valid_edits(archive.edits) || !valid_voxel_edits(archive.voxel_edits) ||
-       !valid_chests(archive.dungeon_chests)) return false;
+       !valid_chests(archive.dungeon_chests) || !InventoryStacks::valid(archive.inventory)) return false;
     std::vector<std::uint8_t> result;
     result.reserve(HEADER_SIZE + archive.edits.size()*RECORD_SIZE + 4 +
                    archive.voxel_edits.size()*VOXEL_RECORD_SIZE + 4 +
                    archive.dungeon_chests.size()*CHEST_HEADER_SIZE +
-                   archive.dungeon_chests.size()*SaveCodec::MAX_CHEST_DROPS*CHEST_DROP_SIZE + TRAILER_SIZE);
+                   archive.dungeon_chests.size()*SaveCodec::MAX_CHEST_DROPS*CHEST_DROP_SIZE +
+                   INVENTORY_SIZE + TRAILER_SIZE);
     result.insert(result.end(), MAGIC, MAGIC+8);
     put32(result, VERSION);
     put64(result, archive.seed);
@@ -110,6 +120,10 @@ bool SaveCodec::encode(const WorldArchive& archive, std::vector<std::uint8_t>& b
             result.push_back(static_cast<std::uint8_t>(drop.count));
             result.push_back(static_cast<std::uint8_t>(drop.count >> 8U));
         }
+    }
+    for(const auto& stack:archive.inventory) {
+        put16(result, stack.item_id);
+        put32(result, stack.count);
     }
     put32(result, checksum(result.data(), result.size()));
     bytes.swap(result);
@@ -146,6 +160,7 @@ bool SaveCodec::decode(const std::uint8_t* bytes, std::size_t size, WorldArchive
                 pos+=CHEST_HEADER_SIZE+std::size_t(drops)*CHEST_DROP_SIZE;
             }
             expected=pos+TRAILER_SIZE;
+            if(version>=4) expected+=INVENTORY_SIZE;
         }
     }
     if(size!=expected) return false;
@@ -191,9 +206,16 @@ bool SaveCodec::decode(const std::uint8_t* bytes, std::size_t size, WorldArchive
             }
             candidate.dungeon_chests.push_back(std::move(chest));
         }
+        if(version>=4) {
+            for(std::size_t i=0;i<candidate.inventory.size();++i) {
+                const auto item_id=get16(bytes+pos); pos+=2;
+                const auto amount=get32(bytes+pos); pos+=4;
+                candidate.inventory[i]=InventoryStack{item_id,amount};
+            }
+        }
     }
     if(!valid_edits(candidate.edits) || !valid_voxel_edits(candidate.voxel_edits) ||
-       !valid_chests(candidate.dungeon_chests)) return false;
+       !valid_chests(candidate.dungeon_chests) || !InventoryStacks::valid(candidate.inventory)) return false;
     archive.seed=candidate.seed;
     archive.edits.swap(candidate.edits);
     archive.voxel_edits.swap(candidate.voxel_edits);

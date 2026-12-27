@@ -1,6 +1,7 @@
 #pragma once
 #include "chunk_cache.hpp"
 #include "dungeon_loot.hpp"
+#include "inventory_stacks.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -43,6 +44,8 @@ public:
     bool set_dungeon_chest(const DungeonChestState& chest);
     bool get_dungeon_chest(std::uint32_t room_id, DungeonChestState& chest) const;
     const std::vector<DungeonChestState>& dungeon_chests() const;
+    const InventoryStacks::Slots& inventory() const;
+    bool set_inventory(const InventoryStacks::Slots& slots);
 
     // Portable, checksummed snapshot of the seed and player-made terrain edits.
     bool encode_save(std::vector<std::uint8_t>& bytes) const;
@@ -51,6 +54,7 @@ public:
 private:
     ChunkCache chunks_;
     std::vector<DungeonChestState> dungeon_chests_;
+    InventoryStacks::Slots inventory_{};
 };
 
 } // namespace mineplus

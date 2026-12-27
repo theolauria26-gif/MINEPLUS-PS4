@@ -1,5 +1,6 @@
 #pragma once
 #include "chunk_cache.hpp"
+#include "inventory_stacks.hpp"
 #include "dungeon_loot.hpp"
 #include <cstdint>
 #include <vector>
@@ -11,11 +12,12 @@ struct WorldArchive {
     std::vector<ChunkCache::Edit> edits;
     std::vector<ChunkCache::VoxelEdit> voxel_edits;
     std::vector<DungeonChestState> dungeon_chests;
+    InventoryStacks::Slots inventory{};
 };
 
 class SaveCodec {
 public:
-    static constexpr std::uint32_t VERSION = 3;
+    static constexpr std::uint32_t VERSION = 4;
     static constexpr std::size_t MAX_EDITS = ChunkCache::DELTA_CAPACITY;
     static constexpr std::size_t MAX_VOXEL_EDITS = ChunkCache::VOXEL_DELTA_CAPACITY;
     static constexpr std::size_t MAX_DUNGEON_CHESTS = 256;
