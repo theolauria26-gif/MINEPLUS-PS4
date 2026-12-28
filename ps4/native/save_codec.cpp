@@ -220,6 +220,7 @@ bool SaveCodec::decode(const std::uint8_t* bytes, std::size_t size, WorldArchive
     archive.edits.swap(candidate.edits);
     archive.voxel_edits.swap(candidate.voxel_edits);
     archive.dungeon_chests.swap(candidate.dungeon_chests);
+    archive.inventory = candidate.inventory;
     return true;
 }
 
