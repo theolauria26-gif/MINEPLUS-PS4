@@ -12,7 +12,7 @@ Cliente nativo de exploração e sobrevivência para PlayStation 4, escrito em C
 - PCG determinístico com seed, FBM multi-octave, relevo, temperatura, umidade, oito biomas, continente/oceano e âncoras de estruturas.
 - O cliente jogável ainda usa uma janela residente de 2048×2048 células. **O mundo jogável ainda não é infinito.**
 - A camada de streaming já existe em módulos isolados: chunks 16×16, cache LRU de 81 chunks, journal limitado de alterações, consulta de voxels e adaptador `StreamedWorldGrid`. Esses módulos são compilados e testados, mas ainda não substituíram o armazenamento fixo usado pelo loop em `main.cpp`.
-- `SaveCodec` versão 2 serializa seed e alterações de superfície/voxels com checksum. Ainda não substitui o formato de save usado diretamente pelo loop principal.
+- `SaveCodec` versão 4 serializa seed, alterações de superfície/voxels, baús e os 32 slots do inventário por pilhas com checksum. As versões 1–3 continuam legíveis; saves antigos inicializam o inventário novo vazio. `WorldRuntime` já expõe o inventário e inclui os slots no snapshot, mas a migração do inventário legado do `main.cpp` e a conexão do loop principal com essa API ainda estão pendentes.
 
 Não considere streaming infinito, prefabs 3D completos, animações esqueléticas ou compatibilidade Android como recursos concluídos nesta versão.
 
@@ -419,3 +419,8 @@ O arquivo de mundo nativo reserva agora um bloco versionado para os 32 slots de 
 O decoder continua aceitando versões 1, 2 e 3. Esses saves antigos inicializam o inventário novo vazio; a migração dos contadores de `main.cpp` para slots persistentes deve ser feita na integração do cliente, sem reinterpretar silenciosamente dados antigos. `WorldRuntime` expõe leitura e substituição validada do inventário e inclui os slots no round-trip. Isso prepara a persistência do módulo de mundo, mas ainda não substitui o salvamento diretamente usado pelo loop legado em `main.cpp`.
 
 O teste nativo de save cobre round-trip com posições distintas, leitura de versões 1–3, rejeição de slots inválidos e quantidades acima do limite, checksum, truncamento e bytes extras. O teste de `WorldRuntime` também verifica substituição validada dos slots e restauração após `encode_save`/`decode_save`. Os alvos portáveis que compilam `save_codec.cpp` incluem explicitamente `inventory_stacks.cpp` para satisfazer a nova dependência. A aprovação depende do workflow acionado pelos commits.
+
+
+### Correção de round-trip do inventário nativo (28/12/2026)
+
+A leitura do SaveCodec v4 agora copia também os slots validados do snapshot temporário para o WorldArchive de destino. Antes, o decoder validava os slots serializados, mas deixava o inventário de destino no valor anterior (normalmente vazio). O teste de integração world_runtime_tests.cpp detecta essa regressão ao comparar o inventário após encode/decode. As versões anteriores continuam iniciando com slots vazios. A execução 791 revelou a falha na asserção de round-trip; a correção foi aplicada, mas depende de uma nova execução da CI para confirmação.
