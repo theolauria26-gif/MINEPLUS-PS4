@@ -13,6 +13,7 @@ Cliente nativo de exploração e sobrevivência para PlayStation 4, escrito em C
 - O cliente jogável ainda usa uma janela residente de 2048×2048 células. **O mundo jogável ainda não é infinito.**
 - A camada de streaming já existe em módulos isolados: chunks 16×16, cache LRU de 81 chunks, journal limitado de alterações, consulta de voxels e adaptador `StreamedWorldGrid`. Esses módulos são compilados e testados, mas ainda não substituíram o armazenamento fixo usado pelo loop em `main.cpp`.
 - `SaveCodec` versão 4 serializa seed, alterações de superfície/voxels, baús e os 32 slots do inventário por pilhas com checksum. As versões 1–3 continuam legíveis; saves antigos inicializam o inventário novo vazio. `WorldRuntime` já expõe o inventário e inclui os slots no snapshot, mas a migração do inventário legado do `main.cpp` e a conexão do loop principal com essa API ainda estão pendentes.
+- Os testes de `SaveCodec` também verificam a atomicidade da leitura: quando checksum, tamanho ou conteúdo final são inválidos, o objeto `WorldArchive` fornecido pelo chamador permanece intacto, inclusive seed, edições, baús e inventário. Essa cobertura é executada pelo workflow nativo; ela não significa que o inventário legado de `main.cpp` já tenha sido migrado.
 
 Não considere streaming infinito, prefabs 3D completos, animações esqueléticas ou compatibilidade Android como recursos concluídos nesta versão.
 
