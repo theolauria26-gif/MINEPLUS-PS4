@@ -82,6 +82,16 @@ int main() {
     assert(restored.seed==preservedSeed && restored.edits.size()==preservedEdits.size());
     assert(restored.voxel_edits.size()==preservedVoxels.size());
     assert(restored.dungeon_chests.size()==preservedChests.size());
+    assert(restored.edits[0].x==preservedEdits[0].x &&
+           restored.edits[0].y==preservedEdits[0].y &&
+           restored.edits[0].tile==preservedEdits[0].tile);
+    assert(restored.voxel_edits[0].x==preservedVoxels[0].x &&
+           restored.voxel_edits[0].y==preservedVoxels[0].y &&
+           restored.voxel_edits[0].z==preservedVoxels[0].z &&
+           restored.voxel_edits[0].material==preservedVoxels[0].material);
+    assert(restored.dungeon_chests[0].room_id==preservedChests[0].room_id &&
+           restored.dungeon_chests[0].opened==preservedChests[0].opened &&
+           restored.dungeon_chests[0].contents[0].count==preservedChests[0].contents[0].count);
     assert(restored.inventory==preservedInventory);
     assert(!SaveCodec::decode(bytes.data(),bytes.size()-1,restored));
     assert(restored.seed==preservedSeed && restored.inventory==preservedInventory);
