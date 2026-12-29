@@ -70,11 +70,24 @@ int main() {
         assert(restored.edits[i].y==source.edits[i].y);
         assert(restored.edits[i].tile==source.edits[i].tile);
     }
+    // Failed decodes must leave the caller's archive untouched, including its
+    // inventory and chest state. This is important when loading over a live save.
+    const auto preservedSeed=restored.seed;
+    const auto preservedEdits=restored.edits;
+    const auto preservedVoxels=restored.voxel_edits;
+    const auto preservedChests=restored.dungeon_chests;
+    const auto preservedInventory=restored.inventory;
     auto damaged=bytes; damaged[25]^=0x40;
     assert(!SaveCodec::decode(damaged.data(),damaged.size(),restored));
+    assert(restored.seed==preservedSeed && restored.edits.size()==preservedEdits.size());
+    assert(restored.voxel_edits.size()==preservedVoxels.size());
+    assert(restored.dungeon_chests.size()==preservedChests.size());
+    assert(restored.inventory==preservedInventory);
     assert(!SaveCodec::decode(bytes.data(),bytes.size()-1,restored));
+    assert(restored.seed==preservedSeed && restored.inventory==preservedInventory);
     auto trailing=bytes; trailing.push_back(0);
     assert(!SaveCodec::decode(trailing.data(),trailing.size(),restored));
+    assert(restored.seed==preservedSeed && restored.inventory==preservedInventory);
     WorldArchive invalidInventory;
     invalidInventory.inventory[1]=InventoryStack{0,1};
     assert(!SaveCodec::encode(invalidInventory,damaged));
