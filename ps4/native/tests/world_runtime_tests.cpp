@@ -87,7 +87,6 @@ int main() {
     assert(world.get_voxel(-1, -1, editedDepth, voxel));
     assert(voxel.material == mineplus::VoxelMaterial::Crystal);
 
-
     mineplus::ChunkCache::Edit saved[4]{};
     assert(world.export_edits(saved, 4) == 1);
     mineplus::WorldRuntime restored(4839201ULL);
@@ -111,6 +110,22 @@ int main() {
     invalidInventory[3]=mineplus::InventoryStack{0,1};
     assert(!world.set_inventory(invalidInventory));
     assert(world.inventory()==persistedInventory);
+
+    // Runtime-facing inventory actions commit only after the complete operation validates.
+    assert(world.transfer_inventory(4,5,20));
+    assert(world.inventory()[4]==mineplus::InventoryStack{12,53});
+    assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
+    const auto beforeRejectedCraft=world.inventory();
+    const mineplus::InventoryRecipeEntry impossibleCost[]={{12,100}};
+    const mineplus::InventoryRecipeEntry plankOutput[]={{3,1}};
+    assert(!world.craft_inventory(impossibleCost,1,plankOutput,1));
+    assert(world.inventory()==beforeRejectedCraft);
+    const mineplus::InventoryRecipeEntry validCost[]={{12,10}};
+    assert(world.craft_inventory(validCost,1,plankOutput,1));
+    assert(world.inventory()[4]==mineplus::InventoryStack{12,43});
+    assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
+    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,before) && before==1);
+    persistedInventory=world.inventory();
 
     std::vector<std::uint8_t> snapshot;
     assert(world.encode_save(snapshot));
