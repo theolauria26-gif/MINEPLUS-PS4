@@ -425,3 +425,8 @@ O teste nativo de save cobre round-trip com posições distintas, leitura de ver
 ### Correção de round-trip do inventário nativo (28/12/2026)
 
 A leitura do SaveCodec v4 agora copia também os slots validados do snapshot temporário para o WorldArchive de destino. Antes, o decoder validava os slots serializados, mas deixava o inventário de destino no valor anterior (normalmente vazio). O teste de integração world_runtime_tests.cpp detecta essa regressão ao comparar o inventário após encode/decode. As versões anteriores continuam iniciando com slots vazios. A execução 791 revelou a falha na asserção de round-trip; a correção foi aplicada, mas depende de uma nova execução da CI para confirmação.
+
+### Mutations transacionais no WorldRuntime (30/12/2026)
+
+A API do cliente nativo agora expõe `transfer_inventory` e `craft_inventory` no próprio `WorldRuntime`. Cada operação trabalha sobre uma cópia dos 32 slots, valida a ação pelo módulo `InventoryStacks` e só publica o resultado quando a operação inteira é válida. Transferências inválidas, custos sem saldo ou falhas de capacidade deixam o inventário persistente inalterado. Os testes de `world_runtime_tests.cpp` cobrem transferência para slot vazio, fabricação bem-sucedida, rejeição sem mutação parcial e round-trip do estado resultante pelo SaveCodec v4. Essas APIs tornam a camada de runtime pronta para integração, mas ainda não substituem os contadores `stock` usados pelo loop legado em `main.cpp`; essa migração continua pendente.
+
