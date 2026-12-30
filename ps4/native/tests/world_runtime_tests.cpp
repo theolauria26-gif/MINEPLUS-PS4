@@ -113,8 +113,8 @@ int main() {
 
     // Runtime-facing inventory actions commit only after the complete operation validates.
     assert(world.transfer_inventory(4,5,20));
-    assert(world.inventory()[4]==mineplus::InventoryStack{12,53});
-    assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
+    assert((world.inventory()[4]==mineplus::InventoryStack{12,53}));
+    assert((world.inventory()[5]==mineplus::InventoryStack{12,20}));
     const auto beforeRejectedCraft=world.inventory();
     const mineplus::InventoryRecipeEntry impossibleCost[]={{12,100}};
     const mineplus::InventoryRecipeEntry plankOutput[]={{3,1}};
@@ -122,9 +122,9 @@ int main() {
     assert(world.inventory()==beforeRejectedCraft);
     const mineplus::InventoryRecipeEntry validCost[]={{12,10}};
     assert(world.craft_inventory(validCost,1,plankOutput,1));
-    assert(world.inventory()[4]==mineplus::InventoryStack{12,43});
+    assert((world.inventory()[4]==mineplus::InventoryStack{12,43}));
     assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
-    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,before) && before==1);
+    std::uint32_t craftedCount=0;\n    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,craftedCount) && craftedCount==1);
     persistedInventory=world.inventory();
 
     std::vector<std::uint8_t> snapshot;
