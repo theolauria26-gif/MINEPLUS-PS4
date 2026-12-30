@@ -60,8 +60,7 @@ std::size_t WorldRuntime::export_edits(ChunkCache::Edit* output,
     return chunks_.export_edits(output, capacity);
 }
 
-bool WorldRuntime::import_edits(const ChunkCache::Edit* edits,
-                                std::size_t count) {
+bool WorldRuntime::import_edits(const ChunkCache::Edit* edits, std::size_t count) {
     return chunks_.import_edits(edits, count);
 }
 
@@ -104,6 +103,21 @@ const InventoryStacks::Slots& WorldRuntime::inventory() const { return inventory
 bool WorldRuntime::set_inventory(const InventoryStacks::Slots& slots) {
     if(!InventoryStacks::valid(slots)) return false;
     inventory_ = slots;
+    return true;
+}
+
+bool WorldRuntime::transfer_inventory(std::size_t from, std::size_t to, std::uint32_t amount) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::transfer(candidate, from, to, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::craft_inventory(const InventoryRecipeEntry* costs, std::size_t cost_count,
+                                   const InventoryRecipeEntry* outputs, std::size_t output_count) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::craft(candidate, costs, cost_count, outputs, output_count)) return false;
+    inventory_ = candidate;
     return true;
 }
 
