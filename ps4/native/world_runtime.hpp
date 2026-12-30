@@ -47,6 +47,12 @@ public:
     const InventoryStacks::Slots& inventory() const;
     bool set_inventory(const InventoryStacks::Slots& slots);
 
+    // Gameplay mutations use copy-validate-commit so failed actions cannot
+    // leave the persistent inventory partially changed.
+    bool transfer_inventory(std::size_t from, std::size_t to, std::uint32_t amount);
+    bool craft_inventory(const InventoryRecipeEntry* costs, std::size_t cost_count,
+                         const InventoryRecipeEntry* outputs, std::size_t output_count);
+
     // Portable, checksummed snapshot of the seed and player-made terrain edits.
     bool encode_save(std::vector<std::uint8_t>& bytes) const;
     bool decode_save(const std::uint8_t* bytes, std::size_t size);
