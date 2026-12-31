@@ -430,3 +430,8 @@ A leitura do SaveCodec v4 agora copia também os slots validados do snapshot tem
 
 A API do cliente nativo agora expõe `transfer_inventory` e `craft_inventory` no próprio `WorldRuntime`. Cada operação trabalha sobre uma cópia dos 32 slots, valida a ação pelo módulo `InventoryStacks` e só publica o resultado quando a operação inteira é válida. Transferências inválidas, custos sem saldo ou falhas de capacidade deixam o inventário persistente inalterado. Os testes de `world_runtime_tests.cpp` cobrem transferência para slot vazio, fabricação bem-sucedida, rejeição sem mutação parcial e round-trip do estado resultante pelo SaveCodec v4. Essas APIs tornam a camada de runtime pronta para integração, mas ainda não substituem os contadores `stock` usados pelo loop legado em `main.cpp`; essa migração continua pendente.
 
+
+
+### Correção de compilabilidade dos testes de WorldRuntime (31/12/2026)
+
+A revisão do arquivo `ps4/native/tests/world_runtime_tests.cpp` encontrou uma sequência literal `\\n` no meio da instrução que verifica a contagem do item fabricado. Isso quebrava a sintaxe C++ antes de o teste de round-trip ser executado. A sequência foi substituída por uma quebra de linha real no commit `a5791f07d4abf2cd91086237ff6f30beb95bdec9`. A correção foi publicada, mas não é considerada validada por compilação: ainda é necessário obter uma execução concluída do workflow nativo para confirmar o resultado.
