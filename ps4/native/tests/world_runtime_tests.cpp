@@ -124,7 +124,8 @@ int main() {
     assert(world.craft_inventory(validCost,1,plankOutput,1));
     assert((world.inventory()[4]==mineplus::InventoryStack{12,43}));
     assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
-    std::uint32_t craftedCount=0;\n    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,craftedCount) && craftedCount==1);
+    std::uint32_t craftedCount=0;
+    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,craftedCount) && craftedCount==1);
     persistedInventory=world.inventory();
 
     std::vector<std::uint8_t> snapshot;
