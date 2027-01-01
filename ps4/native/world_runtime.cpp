@@ -106,9 +106,59 @@ bool WorldRuntime::set_inventory(const InventoryStacks::Slots& slots) {
     return true;
 }
 
+bool WorldRuntime::store_inventory(std::uint16_t item_id, std::uint32_t amount) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::store(candidate, item_id, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::consume_inventory(std::uint16_t item_id, std::uint32_t amount) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::consume(candidate, item_id, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
 bool WorldRuntime::transfer_inventory(std::size_t from, std::size_t to, std::uint32_t amount) {
     auto candidate = inventory_;
     if (!InventoryStacks::transfer(candidate, from, to, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::swap_inventory_slots(std::size_t first, std::size_t second) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::swap_slots(candidate, first, second)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::place_inventory_slot(std::size_t from, std::size_t to) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::place_slot(candidate, from, to)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::split_inventory_stack(std::size_t from, std::size_t empty_to,
+                                         std::uint32_t amount) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::split(candidate, from, empty_to, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::discard_inventory(std::size_t index, std::uint32_t amount) {
+    auto candidate = inventory_;
+    if (!InventoryStacks::discard(candidate, index, amount)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::compact_inventory() {
+    auto candidate = inventory_;
+    if (!InventoryStacks::compact(candidate)) return false;
     inventory_ = candidate;
     return true;
 }
