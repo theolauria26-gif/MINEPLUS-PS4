@@ -126,6 +126,29 @@ int main() {
     assert(world.inventory()[5]==mineplus::InventoryStack{12,20});
     std::uint32_t craftedCount=0;
     assert(mineplus::InventoryStacks::count_for_item(world.inventory(),3,craftedCount) && craftedCount==1);
+
+    // WorldRuntime exposes the full stack lifecycle with copy-validate-commit semantics.
+    assert(world.store_inventory(7,5));
+    assert((world.inventory()[2]==mineplus::InventoryStack{7,5}));
+    assert(world.split_inventory_stack(2,3,2));
+    assert((world.inventory()[2]==mineplus::InventoryStack{7,3}));
+    assert((world.inventory()[3]==mineplus::InventoryStack{7,2}));
+    assert(world.place_inventory_slot(3,2));
+    assert((world.inventory()[2]==mineplus::InventoryStack{7,5}));
+    assert(world.swap_inventory_slots(2,3));
+    assert((world.inventory()[3]==mineplus::InventoryStack{7,5}));
+    assert(world.swap_inventory_slots(2,3));
+    assert(world.discard_inventory(2,1));
+    assert((world.inventory()[2]==mineplus::InventoryStack{7,4}));
+    assert(world.consume_inventory(7,1));
+    assert((world.inventory()[2]==mineplus::InventoryStack{7,3}));
+    assert(world.compact_inventory());
+    std::uint32_t gatheredCount=0;
+    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),7,gatheredCount) &&
+           gatheredCount==3);
+    std::uint32_t materialCount=0;
+    assert(mineplus::InventoryStacks::count_for_item(world.inventory(),12,materialCount) &&
+           materialCount==63);
     persistedInventory=world.inventory();
 
     std::vector<std::uint8_t> snapshot;
