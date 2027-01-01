@@ -435,3 +435,9 @@ A API do cliente nativo agora expõe `transfer_inventory` e `craft_inventory` no
 ### Correção de compilabilidade dos testes de WorldRuntime (31/12/2026)
 
 A revisão do arquivo `ps4/native/tests/world_runtime_tests.cpp` encontrou uma sequência literal `\\n` no meio da instrução que verifica a contagem do item fabricado. Isso quebrava a sintaxe C++ antes de o teste de round-trip ser executado. A sequência foi substituída por uma quebra de linha real no commit `a5791f07d4abf2cd91086237ff6f30beb95bdec9`. A correção foi publicada, mas não é considerada validada por compilação: ainda é necessário obter uma execução concluída do workflow nativo para confirmar o resultado.
+
+## API transacional completa do inventário no WorldRuntime (01/01/2027)
+
+O adaptador nativo `WorldRuntime` agora expõe as operações de pilhas que já existiam em `InventoryStacks`: armazenar e consumir itens, transferir, trocar e posicionar slots, dividir pilhas, descartar quantidades e compactar duplicatas. Cada método trabalha sobre uma cópia candidata e só confirma a alteração após a validação, mantendo o estado anterior quando a operação falha. A fabricação transacional continua usando a mesma regra de confirmação.
+
+`ps4/native/tests/world_runtime_tests.cpp` foi ampliado para exercitar esse ciclo pela API do runtime, conferir as quantidades agregadas e verificar que o inventário resultante sobrevive ao round-trip do SaveCodec v4. Essa camada de API é uma integração utilizável pelo gameplay, mas **ainda não significa que o loop SDL2 em `main.cpp` deixou de usar o array legado `stock`**: migração, sincronização e salvamento do inventário no fluxo de jogo permanecem pendentes. A aprovação dos testes depende da execução do workflow nativo para estes commits; não há resultado de CI presumido nesta alteração.
