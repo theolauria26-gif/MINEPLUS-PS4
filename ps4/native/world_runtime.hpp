@@ -49,7 +49,14 @@ public:
 
     // Gameplay mutations use copy-validate-commit so failed actions cannot
     // leave the persistent inventory partially changed.
+    bool store_inventory(std::uint16_t item_id, std::uint32_t amount);
+    bool consume_inventory(std::uint16_t item_id, std::uint32_t amount);
     bool transfer_inventory(std::size_t from, std::size_t to, std::uint32_t amount);
+    bool swap_inventory_slots(std::size_t first, std::size_t second);
+    bool place_inventory_slot(std::size_t from, std::size_t to);
+    bool split_inventory_stack(std::size_t from, std::size_t empty_to, std::uint32_t amount);
+    bool discard_inventory(std::size_t index, std::uint32_t amount);
+    bool compact_inventory();
     bool craft_inventory(const InventoryRecipeEntry* costs, std::size_t cost_count,
                          const InventoryRecipeEntry* outputs, std::size_t output_count);
 
