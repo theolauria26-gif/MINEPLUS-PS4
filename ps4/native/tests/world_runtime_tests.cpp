@@ -143,6 +143,16 @@ int main() {
     assert(world.consume_inventory(7,1));
     assert((world.inventory()[2]==mineplus::InventoryStack{7,3}));
     assert(world.compact_inventory());
+    assert((world.inventory()[4]==mineplus::InventoryStack{12,63}));
+    assert(world.inventory()[5]==mineplus::InventoryStack{});
+    const auto beforeInvalidInventoryActions=world.inventory();
+    assert(!world.store_inventory(7,9997));
+    assert(!world.consume_inventory(7,4));
+    assert(!world.split_inventory_stack(2,3,0));
+    assert(!world.discard_inventory(2,4));
+    assert(!world.swap_inventory_slots(0,2));
+    assert(!world.place_inventory_slot(2,2));
+    assert(world.inventory()==beforeInvalidInventoryActions);
     std::uint32_t gatheredCount=0;
     assert(mineplus::InventoryStacks::count_for_item(world.inventory(),7,gatheredCount) &&
            gatheredCount==3);
