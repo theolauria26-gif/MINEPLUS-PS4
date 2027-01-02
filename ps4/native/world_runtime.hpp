@@ -46,6 +46,10 @@ public:
     const std::vector<DungeonChestState>& dungeon_chests() const;
     const InventoryStacks::Slots& inventory() const;
     bool set_inventory(const InventoryStacks::Slots& slots);
+    // Compatibility bridge for the 31-count legacy gameplay inventory.
+    // Import/export are validated and leave the destination unchanged on failure.
+    bool import_legacy_inventory(const InventoryStacks::LegacyCounts& counts);
+    bool export_legacy_inventory(InventoryStacks::LegacyCounts& counts) const;
 
     // Gameplay mutations use copy-validate-commit so failed actions cannot
     // leave the persistent inventory partially changed.
