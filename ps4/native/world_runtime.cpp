@@ -106,6 +106,17 @@ bool WorldRuntime::set_inventory(const InventoryStacks::Slots& slots) {
     return true;
 }
 
+bool WorldRuntime::import_legacy_inventory(const InventoryStacks::LegacyCounts& counts) {
+    InventoryStacks::Slots candidate{};
+    if (!InventoryStacks::from_legacy_counts(counts, candidate)) return false;
+    inventory_ = candidate;
+    return true;
+}
+
+bool WorldRuntime::export_legacy_inventory(InventoryStacks::LegacyCounts& counts) const {
+    return InventoryStacks::to_legacy_counts(inventory_, counts);
+}
+
 bool WorldRuntime::store_inventory(std::uint16_t item_id, std::uint32_t amount) {
     auto candidate = inventory_;
     if (!InventoryStacks::store(candidate, item_id, amount)) return false;
