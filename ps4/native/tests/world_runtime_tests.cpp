@@ -111,6 +111,29 @@ int main() {
     assert(!world.set_inventory(invalidInventory));
     assert(world.inventory()==persistedInventory);
 
+    // The native runtime exposes an explicit bridge for the 31-count legacy
+    // gameplay inventory. Import/export preserve item totals and are atomic.
+    mineplus::InventoryStacks::LegacyCounts legacyCounts{};
+    legacyCounts[0] = 24;
+    legacyCounts[14] = 32;
+    legacyCounts[30] = 9;
+    mineplus::WorldRuntime migrated(4839201ULL);
+    assert(migrated.import_legacy_inventory(legacyCounts));
+    mineplus::InventoryStacks::LegacyCounts exportedCounts{};
+    assert(migrated.export_legacy_inventory(exportedCounts));
+    assert(exportedCounts == legacyCounts);
+    auto invalidLegacyCounts = legacyCounts;
+    invalidLegacyCounts[7] = mineplus::InventoryStacks::stack_limit + 1;
+    const auto inventoryBeforeInvalidMigration = migrated.inventory();
+    assert(!migrated.import_legacy_inventory(invalidLegacyCounts));
+    assert(migrated.inventory() == inventoryBeforeInvalidMigration);
+    migrated.store_inventory(1, 5);
+    const auto legacyBeforeInvalidExport = exportedCounts;
+    auto invalidSlots = migrated.inventory();
+    invalidSlots[0] = mineplus::InventoryStack{1, 1};
+    assert(!mineplus::InventoryStacks::to_legacy_counts(invalidSlots, exportedCounts));
+    assert(exportedCounts == legacyBeforeInvalidExport);
+
     // Runtime-facing inventory actions commit only after the complete operation validates.
     assert(world.transfer_inventory(4,5,20));
     assert((world.inventory()[4]==mineplus::InventoryStack{12,53}));
